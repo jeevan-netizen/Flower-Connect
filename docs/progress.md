@@ -1,6 +1,65 @@
 # Progress
 
+## Landing bouquet photo replacement (2026-12-03)
+
+Replaced the low-resolution, edited 308x311 reference image with a clean
+1200x1200 crop of a blush rose bouquet in a ribbed glass vase. The new local
+WebP has no baked-in labels or vase artifacts. Photo by [Alsu Vershinina on
+Unsplash](https://unsplash.com/photos/a-glass-vase-filled-with-pink-roses-on-a-table-5s63ixeUpg4),
+free to use under the Unsplash License. Updated the page's screen-reader
+description to match the new artwork.
+
+## Landing hero redesign (2026-12-02)
+
+The landing page is now a two-column editorial hero: copy and the delivery
+picker on the left, the bouquet filling the right half. The bouquet is no longer
+a boxed 360px image; it is the supplied photograph masked at its edges so it
+sits directly on the cream canvas, with the two glass notes (`Same-day slots`,
+`Arranged locally`) rendered as real HTML over it instead of being baked into
+the artwork.
+
+- **Artwork.** The supplied `public/images/landing-bouquet.webp` had both labels
+  baked in. They are reconstructed locally with OpenCV (normalised-convolution
+  colour fill), and the studio backdrop is relit towards `--color-bg`, because it
+  was 10-25 levels darker and warmer than the page and read as a panel once
+  blended. No image-generation credits were available, so this is a local repair
+  of the reference asset, not a new render.
+- **Tokens.** `--color-bg` is `#FAF8F5`, text `#1C1917`, muted `#57534E`,
+  rose `#A66376`, action `#882948` (hover `#701F3A`). New `--color-line-soft`
+  (`#EFECE6`), `--color-line-card`/`--color-line` (`#EAE5DC`),
+  `--color-line-pill` (`#E5E0D8`), `--color-surface-card` (`#FAF7F2`),
+  `--shadow-search` (`0 4px 20px rgba(0,0,0,0.04)`). Display type is Playfair
+  Display, body is Inter.
+- **Hero.** Badge pill (pin + "Local florists near you"), three-line headline
+  with `beautifully` in italic rose, 440px subheadline, one white search pill
+  (location select + chevron + "Explore Flowers"), three secondary links with
+  helper text, four 1140px feature cards at a 16px gap.
+- **Chrome.** Header uses a `#EFECE6` hairline, the serif bold wordmark and a
+  24px link gap; the location label collapses to its pin below `sm` so the
+  wordmark and the menu button fit. The footer is one hairline and the centred
+  copyright. The `Bloom` watermark was removed.
+- `HeroFloatingCards` is now rendered by `HomePage` (it was previously unused).
+
+Known visual limit: the repaired regions are soft washes; at the hero's 600-700px
+display width they read as shallow depth of field, but the source asset is only
+308x311, so it does not survive much larger.
+
+## Farmer vendor area persistence (2026-12-02)
+
+Farmer service area is collected at registration and persisted on the farmer's
+user row. Vendor discovery and join requests use that saved area server-side.
+Farmers may change the area only from their profile; the browse page has no area
+picker. Legacy farmer accounts have no area until they set one in their profile.
+
 Tracks what has been implemented and what remains. Updated after each session.
+
+## Demo seed data
+
+The dev profile now defaults `APP_SEED_ENABLED` to `false`, so customer, vendor,
+and related demo data is not recreated automatically. Set `APP_SEED_ENABLED=true`
+and provide the configured demo password to opt back in. Existing database rows
+were not deleted in this change; the local Docker database was inaccessible during
+this session.
 
 ## Current Phase
 
@@ -2192,3 +2251,434 @@ Merged `main` (34 commits ahead: Phases 11–14, POS, reviews/analytics, securit
 - Fresh-DB Flyway verification: **38/38 migrations** (V1–V13, V15–V33, V35–V40) applied cleanly to an empty schema without `outOfOrder`.
 - Frontend on merged `HEAD`: `npx vitest run` **922/922 passed across 92 test files**; `npm run typecheck`, `npm run lint`, and `npm run build` pass.
 - Playwright demo suite (`b2b-full-flow.test.ts`, `farmer-full-flow.test.ts`, `test-seeded-logins.test.ts`): **5/6 passed, 1 failed** (`b2b-full-flow.test.ts:92` failed on the buyer `Order #` heading timeout; not rerun).
+
+### Farmer sign-in and farmer portal (branch `codex/farmer-portal`, base `origin/main` f2e9163) - COMPLETE
+
+Implemented a Farmer sign-in entry and farmer portal on top of the merged B2B/farmer modules (main f2e9163), in a separate Git worktree so the existing checkout and its uncommitted local changes (`docs/b2b-module-merge-review.md`) remain untouched. Nothing committed or pushed.
+
+**Backend**
+- Additive Flyway migration `V41__add_address_to_users.sql`: nullable `address VARCHAR(255)` column on `users` (after `phone`). No existing column/constraint/index altered.
+- `User` entity: added `address` field.
+- `FarmerRegisterRequest`/`FarmerRegisterResponse`: added optional `address`; `FarmerLinkService.register` persists it.
+- New `FarmerProfileService` + `FarmerProfileController` (`GET /api/v1/farmer/profile`, FARMER-role namespace already covered by `SecurityConfig`) returning the authenticated farmer's `id`, `email`, `fullName`, `phone`, `address`, `role` — scoped to the caller via the JWT subject.
+- New `FarmerProfileControllerTest` (7 tests): unauthenticated 401, CUSTOMER/FLORIST/ADMIN 403, farmer 200 with name/phone/address, null-address handling, shared error-envelope shape.
+- Backend unit suite: **1,660 tests, 0 failures, 0 errors, BUILD SUCCESS** (`./mvnw -o test`).
+
+**Frontend**
+- `FarmerProfile` type + `fetchFarmerProfile` API + `useFarmerProfile` hook (cache key `["farmer","profile"]`, cleared on logout via `clearFarmerCache`).
+- `FarmerProfilePage`: name, mobile, address, email, role/account id + Log out button (clears farmer cache, logs out, navigates to `/`).
+- `FarmerLayout`: sidebar nav Overview (`/farmer`), My Ledger (`/farmer/ledger`), Profile (`/farmer/profile`) + Log out; works on mobile and desktop.
+- `FarmerLedgerPage`: vendor-separated ledger directory — each linked vendor shown with outstanding balance and an "Open passbook" link to the existing `FarmerPassbookPage`; loading/empty/error states.
+- `FarmerDashboardPage` (Overview): summary cards for current balance and pending collections (computed from each link's passbook, live API data) plus linked vendors and the vendor list.
+- HomePage: "Farmer sign-in" button/link to `/login` with `state={{ from: "/farmer", farmerEntry: true }}`; general login entry retained.
+- LoginPage: successful FARMER login via the farmer entry point navigates to `/farmer`; a non-farmer using the farmer entry point is refused with a clear message (no farmer data exposed) and stays on the login page.
+- Router: `/farmer` shell switched from `VendorLayout` to `FarmerLayout`; added `/farmer/ledger` and `/farmer/profile` routes.
+- Tests: `FarmerProfilePage.test.tsx` (4), `FarmerLedgerPage.test.tsx` (3), `FarmerDashboardPage.test.tsx` (2), `LoginPage.test.tsx` +2 role-handling tests. Full frontend suite **933 tests across 95 files, 0 failures**; `npm run typecheck`, `npm run lint`, `npm run build` all clean.
+
+**Verification data / limitations**
+- Profile data source: `GET /api/v1/farmer/profile` (backend `FarmerProfileService` reading the authenticated farmer's `users` row). Address is `NULL` for farmers registered before V41 and rendered honestly as "Not provided" — nothing invented or hardcoded.
+- Ledger: reuses the existing per-vendor passbook (`GET /api/v1/farmer/links/{linkId}/passbook`); records are separated by vendor (one card per vendor on My Ledger, vendor name prominent on the passbook). Backend calculations (outstanding balance, running balance, pending collections) are authoritative — no UI-only balance math.
+- Browser/end-to-end verification of the farmer sign-in flow was not performed (no running stack in this session); coverage is the unit/integration suites above.
+
+**Sign-in routing fix (this session):** `RequireUnauth` previously unmounted `LoginPage` and redirected any authenticated user to `/` the moment `isAuthenticated` became true, so `LoginPage` could never run its role-based navigation and a farmer using the Farmer Login entry was sent to `/` instead of `/farmer`. Added a `justLoggedIn` flag to the auth store (set on successful login) and gated `RequireUnauth`'s redirect on it: `justLoggedIn` is read live (not captured in a mount-time ref) so the guard does not redirect while a login is in progress. After a successful role check, `LoginPage` navigates before resetting the flag; on non-farmer refusal, the shared logout action clears it and ends the session. A fresh page load leaves `justLoggedIn=false`, so an authenticated user revisiting `/login` or `/register` is redirected away instead of seeing the login form again. General login behaviour is unchanged.
+
+**Non-farmer refusal fix (this session):** The Farmer Login refusal now logs the non-farmer out through the shared auth-store logout action, which clears authentication state and resets `justLoggedIn`. `LoginPage` then restores the clear refusal message through the shared error state. This keeps the user on the ordinary unauthenticated login route, prevents the farmer portal from rendering, and ensures `RequireUnauth` remains active for subsequent visits to `/login` and `/register`. Router regression coverage confirms the refusal message, cleared auth state, logout API call, and unauthenticated access behavior on both routes.
+
+**Router-level regression tests (new):** `src/app/login-router.test.tsx` exercises the real `/login` route and its guards through the exported router: a farmer signing in via the Farmer Login entry reaches `/farmer`; a non-farmer using the same entry is refused with a clear message and stays on `/login` (no farmer data exposed); general login preserves its existing redirect target; and after a successful login, revisiting `/login` redirects away instead of rendering the login form again.
+
+- All changes left **uncommitted** in the `codex/farmer-portal` worktree; original checkout's local work intact.
+
+### Farmer Self-Service Registration (Phase 11 / Farmer Module Stage 1) - COMPLETE (2026-11-27)
+
+**Scope:** Implemented a dedicated farmer registration flow on the frontend, reusing the existing backend endpoint `POST /api/v1/farmer/register` (created in Phase 11 Stage 1). The flow creates a `FARMER` role account and hands off to the secure login page with the new email prefilled.
+
+**Backend (unchanged — already implemented in Phase 11 Stage 1):**
+- `POST /api/v1/farmer/register` — public endpoint, creates a `FARMER` user with `email`, `password`, `fullName`, `phone`
+- Returns `FarmerRegisterResponse` with `id`, `email`, `fullName`, `role` (no tokens)
+- Validation: email unique, phone unique, password 8-128 chars, email format, phone pattern `^\+?[0-9]{7,15}$`
+
+**Frontend changes:**
+- Added `FarmerRegisterRequest` / `FarmerRegisterResponse` types in `src/features/farmer/types.ts`
+- Added `registerFarmer` API client in `src/features/farmer/api.ts`
+- Added `registerFarmer` method to `useAuthStore` (auth store) — returns the created profile, does not auto-login
+- Created `FarmerRegisterPage` at `/farmer/register` with fields: Full name, Email, Phone (optional), Address (optional), Password, Confirm password
+- Form validation via Zod matching backend rules; accessible labels, loading states, error presentation
+- On success: navigates to `/login` with `state={{ registeredEmail, from: "/farmer" }}` for secure sign-in handoff (password never stored)
+- Added route `/farmer/register` guarded by `RequireUnauth` (public, but not reachable while signed in)
+- Added "Register as a Farmer" link on Homepage (hero CTA) and Login page
+- Added 16 focused regression tests in `FarmerRegisterPage.test.tsx` covering: homepage link, login page link, fields/validation, submission calls correct endpoint, successful registration navigates to login with prefilled email, duplicate email/phone errors, customer registration unchanged, non-farmers cannot access farmer screens, address at 255 chars accepted, address >255 chars rejected
+
+**Verification:**
+- Frontend tests: **936 passed** (93 test files), including 16 new FarmerRegisterPage tests
+- Frontend typecheck: clean (`tsc -b` exit 0)
+- Frontend lint: clean (`eslint` exit 0)
+- Frontend build: clean (`vite build` exit 0, 10.27s)
+- Backend tests: **1,653 passed, 0 failures, 0 errors** (no backend changes)
+
+**Files changed:**
+- `frontend/src/features/farmer/types.ts` — added `FarmerRegisterRequest`, `FarmerRegisterResponse` (preserved `FarmerProfile`)
+- `frontend/src/features/farmer/api.ts` — added `registerFarmer` (preserved `fetchFarmerProfile`)
+- `frontend/src/features/auth/api.ts` — added `registerFarmer` export
+- `frontend/src/features/auth/stores/auth-store.ts` — added `registerFarmer` method (preserved `justLoggedIn`)
+- `frontend/src/features/farmer/pages/FarmerRegisterPage.tsx` — new page component
+- `frontend/src/features/farmer/pages/FarmerRegisterPage.test.tsx` — 16 regression tests (14 original + 2 address boundary)
+- `frontend/src/app/router.tsx` — added `/farmer/register` route, imported `FarmerRegisterPage` (preserved farmer portal routes)
+- `frontend/src/features/home/pages/HomePage.tsx` — added "Farmer sign-in" and "Register as a Farmer" CTAs
+- `frontend/src/features/auth/pages/LoginPage.tsx` — added "Register as a Farmer" link (preserved farmerEntry/non-farmer refusal)
+
+**No backend changes; no Flyway migrations; no secrets committed.**
+
+## Farmer route shell correction (2026-11-27)
+
+- The /farmer route was protected for FARMER accounts but rendered the vendor shell, which loaded vendor-profile data and displayed vendor navigation. It now uses the farmer portal shell and farmer-specific navigation.
+- Logout clears farmer query cache. The existing FARMER role guard remains in place.
+
+### Restore saved feature work in the original checkout (2026-11-27)
+
+Integrated the saved florist/customer/admin improvements and the farmer portal and self-service registration into this original FlowerConnect checkout. This is a working-tree integration only: no commit, push, or branch merge was performed. The separate source branches remain intact.
+
+- Kept the existing B2B and Farmer module routes and role guards while integrating shared role-based profiles, customer address management, password change/reset, and show/hide password fields.
+- Restored shop address fields and searchable service-area selection. New service areas are submitted as proposals for administrator review; migration `V42__create_service_location_proposals.sql` follows existing V41 and does not edit prior migrations.
+- Restored billing/analytics fixes, secure product-image handling, and Razorpay checkout. Docker Compose now passes optional Razorpay variables through with empty defaults; no secrets were added.
+- Restored Farmer Login, Farmer Register, farmer dashboard, per-vendor ledger/passbook navigation, and farmer profile in this same project folder.
+- Validation is pending for this combined working tree; prior checks from the source branches do not prove this integrated state.
+- The shared `/profile` route dispatches FARMER accounts to `FarmerProfilePage`. The farmer portal itself keeps only Overview and My Ledger navigation; farmers use the global Profile link for account details.
+- Removed the repeated “Your links” list from the farmer Overview; vendor-specific records remain in My Ledger, while overview cards keep the aggregate live balances and pending collections.
+
+## Admin Farmer Management (Phase 14) - COMPLETE (2026-11-27)
+
+Added an admin-only Farmer Management section to the existing Admin area. Backend endpoints are protected by `hasRole("ADMIN")`; frontend route guards are supplementary only.
+
+### Backend (`com.flowerconnect.controller`, `com.flowerconnect.farmer.service`)
+- `GET /api/v1/admin/farmers` — paginated farmer list with optional `search` (name/email/mobile) and `status` (ACTIVE/SUSPENDED/DISABLED) filters. Server-side pagination, page size clamped 1..100.
+- `GET /api/v1/admin/farmers/{id}` — farmer detail: profile (name, email, mobile, status, registration date, address when present), linked florists (vendor name, link status, link date), and a read-only vendor-separated ledger overview (deposit/collection entries with backend-reported outstanding balance and running balance).
+- `POST /api/v1/admin/farmers/{id}/status` — suspend or reactivate a farmer account; non-blank reason mandatory; records acting admin, timestamp, action, reason on `audit_log` via `UserStatusService` (which also revokes the target's refresh tokens). Refuses self-targeting and non-farmer targets (404), returns 409 on invalid transitions.
+- New DTOs: `FarmerAdminSummary`, `FarmerAdminDetail`, `FarmerVendorLedgerOverview` (reuses `PassbookEntry` so figures match the farmer/vendor passbooks exactly).
+- `AdminFarmerService` backs list/detail; `FarmerCollectionService.getPassbookForAdmin` reuses the same merge/running-balance calculation as the farmer passbook (access boundary only).
+- `SecurityConfig`: `/api/v1/admin/farmers/**` mapped to `hasRole("ADMIN")` before the broad `/api/v1/admin/**` rule.
+- `EndpointAccessMatrix`: added 3 rows (list/detail/status) under the ADMIN section so the fail-closed sweep covers the new handlers.
+- No Flyway migration (reads existing `users`, `farmer_vendor_links`, `farmer_deposits`, `farmer_payments`); no password hashes, reset tokens, or unrelated fields exposed; no identity-verification or CSV export.
+- Tests: `AdminFarmerControllerTest` (23 WebMvc/RBAC tests), `AdminFarmerServiceTest` (9 service tests) — all green.
+
+### Frontend (`src/features/admin`)
+- `types.ts`: `AdminFarmer`, `AdminFarmerFilters`, `AdminFarmerPageResponse`, `AdminFarmerDetail`, `FarmerLedgerVendorOverview`, `AdminFarmerStatusRequest`, `FARMER_STATUSES`, `parseFarmerStatusParam`, route paths.
+- `api.ts`: `fetchAdminFarmers`, `fetchAdminFarmerDetail`, `updateFarmerStatus`.
+- `queries.ts`: `useAdminFarmers`, `useAdminFarmerDetail`, `useUpdateFarmerStatus`, `adminKeys.farmers`.
+- `AdminFarmersPage`: paginated list with search input, status filter, status pills, per-row suspend/reactivate via `ReasonDialog` (reason required), loading/empty/error/retry/success states.
+- `AdminFarmerDetailPage`: profile (incl. address, shown only here), linked florists with vendor-separated ledger overview and entries table; read-only; suspend/reactivate action.
+- `router.tsx`: `/admin/farmers` and `/admin/farmers/:farmerId` routes (ADMIN guard).
+- `AdminLayout.tsx`: "Farmers" nav item.
+- Tests: `AdminFarmersPage.test.tsx` (15 tests), `AdminFarmerDetailPage.test.tsx` (11 tests) — all green.
+- Verification: frontend lint clean, typecheck clean, 26 new tests pass, production build clean.
+- Frontend route guards are supplementary only; authorization is enforced server-side on every endpoint.
+
+### Files changed
+- Backend: `controller/AdminFarmerController.java` (new), `farmer/service/AdminFarmerService.java` (new), `farmer/dto/FarmerAdminSummary.java` (new), `farmer/dto/FarmerAdminDetail.java` (new), `farmer/dto/FarmerVendorLedgerOverview.java` (new), `farmer/service/FarmerCollectionService.java` (+`getPassbookForAdmin`), `config/SecurityConfig.java` (+farmers ADMIN matcher), `test/java/com/flowerconnect/security/EndpointAccessMatrix.java` (+3 ADMIN rows), `test/java/com/flowerconnect/controller/AdminFarmerControllerTest.java` (new, 23 tests), `test/java/com/flowerconnect/farmer/service/AdminFarmerServiceTest.java` (new, 9 tests)
+- Frontend: `features/admin/types.ts`, `features/admin/api.ts`, `features/admin/queries.ts`, `features/admin/pages/AdminFarmersPage.tsx` (new), `features/admin/pages/AdminFarmerDetailPage.tsx` (new), `features/admin/pages/AdminFarmersPage.test.tsx` (new, 15 tests), `features/admin/pages/AdminFarmerDetailPage.test.tsx` (new, 11 tests), `app/router.tsx`, `features/admin/components/AdminLayout.tsx`
+
+### Verification
+- Backend production and test sources compile with the standard Maven configuration. A fresh run of `AdminFarmerControllerTest` / `AdminFarmerServiceTest` did not complete in this environment: the Surefire fork reported an attach-pipe error and stalled; Docker is unavailable for integration tests. The earlier reported 23 + 9 pass result has not been reproduced in this run.
+- Focused frontend run: **136/136 passed** across the affected auth, router, admin farmer, vendor registration/layout, farmer overview, and admin layout files. Follow-up focused checks: **59/59 passed** for SiteHeader, AdminVendorsPage, and ProductDetailPage; the AdminVendorsPage file also passed **24/24** after replacing slow character-by-character typing in its 501-character validation test.
+- Frontend full suite: **978/979 passed** (98/99 files) on the first full rerun. Its sole failure was that character-by-character 501-character test hitting Vitest's 30-second timeout under suite load. The direct input-change replacement passed in the focused 24-test rerun; the entire suite was not rerun after that test-only speed improvement.
+- Frontend typecheck and lint passed. Production build passed (819 modules; Vite reported the existing large-chunk warning for the main bundles).
+
+## Frontend Visual Redesign — Shared Foundation & Public Pages - COMPLETE (2026-11-27)
+
+Visual redesign of the FlowerConnect frontend to a warm, editorial florist look (warm ivory backgrounds, rose primary actions, muted green accents, Fraunces headings, DM Sans body). Reuses existing tokens in `src/app/styles/index.css`; no new dependencies added. No backend, API, route, validation, or calculation changes.
+
+**Shared foundation fixes:**
+- `src/shared/ui/classes.ts`: CONTROL recipe focus ring changed from `brand-600`/`brand-500` to `bolder-rose` tokens.
+- `src/motion/pressable.ts`: `FOCUS_RING` changed from `ring-brand-500` to `ring-bolder-rose`.
+- `src/features/review/components/StarRating.tsx`: `slate-500`/`slate-300`/`amber-400`/`amber-500`/`slate-600` → `bolder-muted`/`bolder-rose-deep`/`bolder-rose`.
+- `src/shared/components/Pagination.tsx`: `slate-300`/`slate-700`/`slate-200`/`slate-600`/`slate-500` → `bolder-line-control`/`bolder-surface`/`bolder-text`/`bolder-surface-muted`/`bolder-line`/`bolder-muted`.
+- `src/shared/components/ProtectedRoute.tsx`: `slate-50`/`slate-200`/`white`/`slate-900`/`slate-600` → `bolder-bg`/`bolder-line`/`bolder-surface`/`bolder-text`/`bolder-muted`.
+- `src/motion/FlowerSuccess.tsx`: `brand-600` → `bolder-rose-action`.
+- `src/motion/FlowerLoader.tsx`: `brand-500` → `bolder-rose-action`.
+- `src/motion/StatusPill.test.tsx`: test tone classes updated to match new tokens.
+
+**Public pages converted to token classes:**
+- `src/features/customer/components/ProductCard.tsx`: fixed unused `BUTTON_PRIMARY` import, added `PRESSABLE` import, converted all raw `slate-*`/`brand-*`/`amber-*` to `bolder-*`.
+- `src/features/customer/components/CustomerErrorState.tsx`, `AddToCartButton.tsx`, `ProductGrid.tsx`, `LocationPrompt.tsx`, `ProductImage.tsx`, `ProductImagePlaceholder.tsx`, `StorefrontHours.tsx`, `SearchFilters.tsx`: raw `slate-*`/`brand-*`/`green-*`/`red-*` → `bolder-*`.
+- `src/features/customer/pages/ProductDetailPage.tsx`: `brand-700`/`brand-900` → `bolder-rose-strong`/`bolder-rose-deep`.
+
+**Three.js removal:**
+- Removed entire dead `src/features/home/hero/` directory (17 files: `Bouquet.tsx`, `BouquetScene.tsx`, `BouquetHero.tsx`, `HeroFallback.tsx`, `bouquet-layout.ts`, `useSceneActivity.ts`, `bouquet-palette.ts`, plus their tests). `HomePage` already used the static `BotanicalHero` SVG; nothing imported `BouquetHero` except its own test.
+- Removed `@react-three/fiber`, `three`, `@types/three` from `frontend/package.json`; `package-lock.json` synced via `npm install`.
+
+**Verification:**
+- `npm run typecheck`: PASS
+- `npm run lint`: PASS
+- `npm run build`: PASS (18.91s)
+- `npm test`: **93 test files / 950 tests passed** (was 99 files / 979 tests; 6 Three.js test files / 29 tests removed). No failures.
+
+## Frontend Visual Redesign — Authentication Screens - COMPLETE (2026-11-27)
+
+Auth screens restyled to the warm ivory / rose / muted green editorial palette using existing `bolder-*` tokens from `src/app/styles/index.css` and shared classes from `src/motion/pressable.ts` and `src/shared/ui/classes.ts`. Styling only — no changes to fields, validation, payloads, routes, or auth behavior. `FOCUS_RING` already uses `ring-bolder-rose` (set in prior session).
+
+**Auth screens converted to token classes:**
+- `src/features/auth/pages/LoginPage.tsx`: `bg-slate-50` → `bg-bolder-bg`; `text-brand-700/600` → `text-bolder-rose-strong`/`text-bolder-rose-action`; `text-slate-600/700` → `text-bolder-muted`/`text-bolder-text`; `bg-brand-50/600` → `bg-bolder-blush-light`/`bg-bolder-rose-action`; `border-red-500` → `border-bolder-danger-border`; `bg-red-50 text-red-700` → danger tokens; input `border-slate-300 focus:border-brand-500 focus:ring-brand-500` → `border-bolder-line-control focus:border-bolder-rose focus:ring-bolder-rose`; button `bg-brand-600 hover:bg-brand-700 focus:ring-brand-500` → `bg-bolder-rose-action hover:bg-bolder-rose-deep focus:ring-bolder-rose`.
+- `src/features/auth/pages/RegisterPage.tsx`: same token conversions as LoginPage.
+- `src/features/auth/pages/ForgotPasswordPage.tsx`: same token conversions; error text `text-red-600` → `text-bolder-danger`.
+- `src/features/auth/pages/ResetPasswordPage.tsx`: same token conversions.
+- `src/features/auth/pages/ChangePasswordPage.tsx`: same token conversions.
+- `src/features/vendor-registration/pages/VendorRegisterPage.tsx`: primary button `bg-brand-600` → `bg-bolder-rose-action`; secondary button `border-slate-300 bg-white text-slate-700 hover:bg-slate-50` → `border-bolder-line-control bg-bolder-surface text-bolder-text hover:bg-bolder-bg`; legends `text-slate-900` → `text-bolder-text`; `border-slate-200` → `border-bolder-line`; alerts `bg-red-50 text-red-700` / `bg-amber-50 text-amber-800` → danger/warning tokens; links `text-brand-600` → `text-bolder-rose-action`.
+- `src/features/vendor-registration/components/ServiceAreaPicker.tsx`: `CONTROL_CLASS` → token classes; `ERROR_BORDER` → `border-bolder-danger-border`; `MENU_CLASS` → `border-bolder-line-control bg-bolder-surface`; `ITEM_ACTIVE` → `bg-bolder-blush-light text-bolder-rose-deep`; label `text-slate-700` → `text-bolder-text`.
+- `src/features/vendor-registration/components/LocationPicker.tsx`: `CONTROL_CLASS` → token classes; `ERROR_BORDER` → `border-bolder-danger-border`; label `text-slate-700` → `text-bolder-text`.
+- `src/features/vendor-registration/components/TextInput.tsx`: `CONTROL_CLASS` → token classes; `ERROR_BORDER` → `border-bolder-danger-border`; label `text-slate-700` → `text-bolder-text`.
+- `src/features/farmer/pages/FarmerRegisterPage.tsx`: same token conversions as RegisterPage.
+- `src/features/auth/components/PasswordField.tsx`: `CONTROL_CLASS` → token classes; `ERROR_BORDER` → `border-bolder-danger-border`; label `text-slate-700` → `text-bolder-text`; toggle `text-slate-500 hover:text-slate-700` → `text-bolder-muted hover:text-bolder-text`.
+
+**FOCUS_RING:** Already set to `focus-visible:ring-bolder-rose` in `src/motion/pressable.ts` (prior session); confirmed used across all auth screens.
+
+**Verification:**
+- `npm run typecheck`: PASS
+- `npm run lint`: PASS
+- `npm run build`: PASS (~34s)
+- `npm test`: **93 test files / 950 tests passed** (0 failures)
+
+## Frontend Visual Redesign — Customer Screens - COMPLETE (2026-11-27)
+
+Customer screens restyled to the warm ivory / rose / muted green editorial palette using existing `bolder-*` tokens from `src/app/styles/index.css` and shared classes from `src/motion/pressable.ts` and `src/shared/ui/classes.ts`. Styling only — no changes to fields, validation, payloads, routes, payment flows, polling/SSE, totals, or order status logic. Totals and order status stand out clearly via `text-bolder-text` and `text-bolder-rose-strong`.
+
+**Screens converted to token classes:**
+- `src/features/cart/pages/CartPage.tsx`: vendor cards, shop subtotal, item names/quantities/prices, price-change warnings, unavailable-item reasons, remove buttons, cart total, checkout button, empty-state link
+- `src/features/checkout/pages/CheckoutPage.tsx`: loading states, address and payment method sections, delivery slot selection, quote review, error/warning boxes, order total, confirmation step, stepper, back/place-order/done buttons
+- `src/features/payment/pages/PaymentStatusPage.tsx`: loading, payment group and order tables, status badges, resume button, next-steps card, back button
+- `src/features/payment/pages/RazorpayCheckoutPage.tsx`: Razorpay theme color, error/retry buttons
+- `src/features/customer/orders/pages/OrderHistoryPage.tsx`: loading, empty state, status filter, table headers/rows, order links, status badges, totals, pagination note
+- `src/features/customer/orders/pages/OrderDetailPage.tsx`: loading, error state, payment status badge, refund pending/refunded banners, cancel button, payment/delivery/items/fee breakdown sections, timeline entries, back button
+- `src/features/dispute/pages/DisputePages.tsx`: success/error states, form fields, cancel/submit buttons, dispute detail card, eligibility banner
+- `src/features/customer/pages/CustomerProfilePage.tsx`: account section border, email/role/member-since labels, change-password link, add-address button, log out button, address row labels/values/default badge, address form labels/select/error messages/cancel button
+
+**Shared order components converted to token classes:**
+- `src/features/customer/orders/components/StatusToast.tsx`: info/success/warning/error type styles
+- `src/features/customer/orders/components/ReviewForm.tsx`: submitted state, form card, labels, textarea, error message, submit button
+- `src/features/customer/orders/components/OrderStatusStepper.tsx`: completed/current/pending step tones, heading, connecting lines, labels
+- `src/features/customer/orders/components/CancelOrderDialog.tsx`: backdrop, dialog card, heading/description, error message, label, textarea, cancel/confirm buttons
+
+**Verification:**
+- `npm run typecheck`: PASS
+- `npm run lint`: PASS
+- `npm run build`: PASS (~12s)
+- `npm test`: **93 test files / 950 tests passed** (0 failures)
+
+## Frontend Visual Redesign — Vendor Screens - COMPLETE (2026-11-27)
+
+Vendor screens restyled to the warm ivory / rose / muted green editorial palette using existing `bolder-*` tokens from `src/app/styles/index.css` and shared classes from `src/motion/pressable.ts` and `src/shared/ui/classes.ts`. Styling only — no changes to fields, validation, payloads, routes, billing or payment flows, POS logic, polling/SSE, totals, or order status logic. Screens kept compact; POS remains keyboard and touch friendly.
+
+**Vendor shared components converted to token classes:**
+- `src/features/vendor/components/FormFields.tsx`: `CONTROL_CLASS` → token classes; `ERROR_BORDER` → `border-bolder-danger-border`; checkbox `text-brand-600` → `text-bolder-rose-action`; legends/labels → `text-bolder-text`; success/error messages → token colors.
+- `src/features/vendor/components/CatalogBadges.tsx`: `bg-red-100 text-red-800` → `bg-bolder-danger-surface text-bolder-danger`; `bg-amber-100 text-amber-800` → `bg-bolder-warning-surface text-bolder-warning`.
+- `src/features/vendor/components/CatalogFilters.tsx`: `CONTROL_CLASS` → token classes; card `border-slate-200 bg-white` → `border-bolder-line bg-bolder-surface`; labels `text-slate-700` → `text-bolder-text`; search button `bg-brand-600` → `bg-bolder-rose-action`; link `text-brand-700` → `text-bolder-rose-strong`.
+- `src/features/vendor/components/NewOrderToast.tsx`: `border border-amber-200 bg-amber-50` → `border-bolder-warning-border bg-bolder-warning-surface`; `text-amber-600/900/800` → `text-bolder-warning`; SVG `text-amber-600` → `text-bolder-warning`.
+- `src/features/vendor/components/ProductTable.tsx`: headings `text-slate-500` → `text-bolder-muted`; cells `text-slate-700` → `text-bolder-text`; header `bg-slate-50` → `bg-bolder-bg`; card `border-slate-200 bg-white` → `border-bolder-line bg-bolder-surface`; hover `bg-slate-50` → `hover:bg-bolder-surface-muted`; edit button `border-slate-300 bg-white text-slate-700` → `border-bolder-line-control bg-bolder-surface text-bolder-text`.
+- `src/features/vendor/components/MovementHistoryTable.tsx`: headings `text-slate-500` → `text-bolder-muted`; cells `text-slate-700` → `text-bolder-text`; empty `border-slate-300` → `border-bolder-line-control`; table header `bg-slate-50` → `bg-bolder-bg`; delta colors `text-red-700`/`text-brand-700` → `text-bolder-danger`/`text-bolder-rose-strong`; `--"─"` placeholder `text-slate-400` → `text-bolder-muted`.
+- `src/features/vendor/components/ProductForm.tsx`: `CONTROL_CLASS` → token classes; labels `text-slate-700` → `text-bolder-text`; hints `text-slate-500` → `text-bolder-muted`; error borders `border-red-500` → `border-bolder-danger-border`; character counter `text-red-600` → `text-bolder-danger`; info card `border-slate-200 bg-slate-50` → `border-bolder-line bg-bolder-bg`; dt labels `text-slate-700` → `text-bolder-text`.
+- `src/features/vendor/components/InventoryPanel.tsx`: button classes `bg-slate-300 bg-white text-slate-700 hover:bg-slate-100` → `border-bolder-line-control bg-bolder-surface text-bolder-text hover:bg-bolder-bg`; setting button `bg-brand-600 hover:bg-brand-700` → `bg-bolder-rose-action hover:bg-bolder-rose-deep`; empty `border-slate-300` → `border-bolder-line-control`; expired badge `bg-red-100 text-red-800` → `bg-bolder-danger-surface text-bolder-danger`; details card `border-slate-200 bg-slate-50` → `border-bolder-line bg-bolder-bg`; thresholds/expiry labels `text-slate-700` → `text-bolder-text`; hints `text-slate-500` → `text-bolder-muted`; inputs `border-slate-300 focus:border-brand-500` → `border-bolder-line-control focus:border-bolder-rose`.
+- `src/features/vendor/components/ProductImageManager.tsx`: button class `border-slate-300 bg-white text-slate-700 hover:bg-slate-100` → `border-bolder-line-control bg-bolder-surface text-bolder-text hover:bg-bolder-bg`; labels `text-slate-700` → `text-bolder-text`; hint `text-slate-500` → `text-bolder-muted`; limit error `text-red-700` → `text-bolder-danger`; empty `border-slate-300` → `border-bolder-line-control`; labels `text-slate-900/500` → `text-bolder-text/text-bolder-muted`; cover pill `bg-brand-100 text-brand-800` → `bg-bolder-blush-light text-bolder-rose-deep`; delete button `border-red-300 bg-white text-red-700` → `border-bolder-danger-border bg-bolder-danger-surface text-bolder-danger`; file input `text-slate-600` variants → `text-bolder-muted` variants; checkbox `text-brand-600` → `text-bolder-rose-action`.
+- `src/features/vendor/components/StockActionDialog.tsx`: backdrop `bg-slate-900/40` → `bg-bolder-overlay`; card `border-slate-200 bg-white` → `border-bolder-line bg-bolder-surface`; headings `text-slate-900` → `text-bolder-text`; hints `text-slate-500` → `text-bolder-muted`; cancel button `border-slate-300 bg-white text-slate-700 hover:bg-slate-100` → `border-bolder-line-control bg-bolder-surface text-bolder-text hover:bg-bolder-bg`.
+- `src/features/vendor/components/VendorStatusBanner.tsx`: pending `bg-amber-50 border-amber-200 text-amber-900` → `bg-bolder-warning-surface border-bolder-warning-border text-bolder-warning`; approved `bg-brand-50 border-brand-100 text-brand-900` → `bg-bolder-blush-light border-bolder-line-control text-bolder-rose-deep`; rejected `bg-red-50 border-red-200 text-red-900` → `bg-bolder-danger-surface border-bolder-danger-border text-bolder-danger`; suspended `bg-slate-100 border-slate-300 text-slate-900` → `bg-bolder-bg border-bolder-line text-bolder-text`.
+- `src/features/vendor/components/VendorErrorState.tsx`: approval required `border-amber-200 bg-amber-50 text-amber-900` → `border-bolder-warning-border bg-bolder-warning-surface text-bolder-warning`; no profile `border-slate-300 bg-slate-50 text-slate-800` → `border-bolder-line-control bg-bolder-bg text-bolder-text`; not permitted `border-red-200 bg-red-50 text-red-800` → `border-bolder-danger-border bg-bolder-danger-surface text-bolder-danger`; try again button `border-red-300 bg-white text-red-800 hover:bg-red-100` → `border-bolder-danger-border bg-bolder-danger-surface text-bolder-danger hover:bg-bolder-danger-surface`.
+- `src/features/vendor/components/ApprovedVendorGate.tsx`: loading `border-slate-200 bg-white text-slate-600` → `border-bolder-line bg-bolder-surface text-bolder-muted`; loader `text-slate-600` → `text-bolder-muted`.
+
+**Vendor pages converted to token classes:**
+- `src/features/vendor/pages/VendorDashboardPage.tsx`: card link `text-brand-700` → `text-bolder-rose-strong`; loading `border-slate-200 bg-white text-slate-600` → `border-bolder-line bg-bolder-surface text-bolder-muted`; card text `text-slate-700` → `text-bolder-muted`.
+- `src/features/vendor/pages/VendorCatalogPage.tsx`: primary button `bg-brand-600` → `bg-bolder-rose-action`; category error `bg-amber-50 text-amber-900` → `bg-bolder-warning-surface text-bolder-warning`; hint `text-slate-500` → `text-bolder-muted`.
+- `src/features/vendor/pages/VendorSettingsPage.tsx`: loading `border-slate-200 bg-white text-slate-600` → `border-bolder-line bg-bolder-surface text-bolder-muted`.
+- `src/features/vendor/pages/VendorHoursPage.tsx`: time control `border-slate-300 focus:border-brand-500 disabled:bg-slate-100` → `border-bolder-line-control focus:border-bolder-rose disabled:bg-bolder-bg`; loading `border-slate-200 bg-white text-slate-600` → `border-bolder-line bg-bolder-surface text-bolder-muted`; checkbox `text-brand-600` → `text-bolder-rose-action`; labels `text-slate-700` → `text-bolder-text`; time labels `text-slate-500` → `text-bolder-muted`; error borders `border-red-500` → `border-bolder-danger-border`; list divider `divide-slate-100` → `divide-bolder-line`.
+- `src/features/vendor/pages/VendorInventoryPage.tsx`: headings `text-slate-500` → `text-bolder-muted`; cells `text-slate-700` → `text-bolder-text`; header `bg-slate-50` → `bg-bolder-bg`; divider `divide-slate-200` → `divide-bolder-line`; card `border-slate-200 bg-white` → `border-bolder-line bg-bolder-surface`; links `text-brand-700` → `text-bolder-rose-strong`; reserved hint `text-slate-500` → `text-bolder-muted`; date `text-slate-600` → `text-bolder-muted`; rows `hover:bg-slate-50` → `hover:bg-bolder-surface-muted`.
+- `src/features/vendor/pages/VendorOrderBoardPage.tsx`: action error `border-red-200 bg-red-50 text-red-800` → `border-bolder-danger-border bg-bolder-danger-surface text-bolder-danger`; dismiss button `bg-brand-600` → `bg-bolder-rose-action`; empty `border-slate-200 bg-white text-slate-600` → `border-bolder-line bg-bolder-surface text-bolder-muted`; column headers `text-slate-900/500` → `text-bolder-text/text-bolder-muted`; column cards `border-slate-200 bg-slate-50` → `border-bolder-line bg-bolder-bg`; empty dash `text-slate-400` → `text-bolder-muted`; refresh hint `text-slate-500` → `text-bolder-muted`.
+- `src/features/vendor/pages/VendorProductFormPage.tsx`: category error `bg-amber-50 text-amber-900` → `bg-bolder-warning-surface text-bolder-warning`; invalid link `border-red-200 bg-red-50 text-red-800` → `border-bolder-danger-border bg-bolder-danger-surface text-bolder-danger`; back link `text-brand-700` → `text-bolder-rose-strong`; deactivate confirm `border-red-200 bg-red-50` → `border-bolder-danger-border bg-bolder-danger-surface`; deactivate button `border-red-300 bg-white text-red-700 hover:bg-red-50` → `border-bolder-danger-border bg-bolder-danger-surface text-bolder-danger hover:bg-bolder-danger-surface`; cancel button `border-slate-300 bg-white text-slate-700 hover:bg-slate-100` → `border-bolder-line-control bg-bolder-surface text-bolder-text hover:bg-bolder-bg`.
+- `src/features/vendor/pages/VendorReviewsPage.tsx`: rating section `border-slate-200 bg-white` → `border-bolder-line bg-bolder-surface`; rating text `text-slate-500/900` → `text-bolder-muted/text-bolder-text`; star bars `bg-slate-100 bg-amber-500` → `bg-bolder-bg bg-bolder-gold`; star labels `text-slate-500/700` → `text-bolder-muted/text-bolder-text`; hidden badge `bg-amber-50 text-amber-600` → `bg-bolder-warning-surface text-bolder-warning`; vendor reply card `border-brand-100 bg-brand-50` → `border-bolder-blush-light bg-bolder-blush-light`; reply text `text-brand-900/700/500` → `text-bolder-rose-deep/text-bolder-rose-strong/text-bolder-rose-action`; reply form labels `text-slate-700` → `text-bolder-text`; textarea `border-slate-300 bg-white focus:border-brand-500` → `border-bolder-line-control bg-bolder-surface focus:border-bolder-rose`; submit `bg-brand-600 hover:bg-brand-700` → `bg-bolder-rose-action hover:bg-bolder-rose-deep`; cancel `text-slate-500 hover:text-slate-700` → `text-bolder-muted hover:text-bolder-text`; error `text-red-600 bg-red-50` → `text-bolder-danger bg-bolder-danger-surface`.
+- `src/features/vendor/pages/VendorFarmersListPage.tsx`: loading `border-slate-200 bg-white text-slate-600` → `border-bolder-line bg-bolder-surface text-bolder-muted`; empty `text-slate-600` → `text-bolder-muted`; table headings `text-slate-600` → `text-bolder-text`; farmer name `text-slate-700` → `text-bolder-text`; owed `text-slate-900` → `text-bolder-text`; accept button `bg-brand-600 hover:bg-brand-700` → `bg-bolder-rose-action hover:bg-bolder-rose-deep`; reject/suspend/reactivate buttons `border-slate-300 bg-white text-slate-700 hover:bg-slate-100` → `border-bolder-line-control bg-bolder-surface text-bolder-text hover:bg-bolder-bg`; back link `text-brand-700` → `text-bolder-rose-strong`.
+- `src/features/vendor/pages/VendorFarmerPassbookPage.tsx`: loading `border-slate-200 bg-white text-slate-600` → `border-bolder-line bg-bolder-surface text-bolder-muted`; table headings `text-slate-600` → `text-bolder-text`; amounts `text-slate-900` → `text-bolder-text`; mode/note `text-slate-700` → `text-bolder-text`; date `text-slate-500` → `text-bolder-text`; confirm button `bg-brand-600` → `bg-bolder-rose-action`; reject button `border-slate-300 bg-white text-slate-700 hover:bg-slate-100` → `border-bolder-line-control bg-bolder-surface text-bolder-text hover:bg-bolder-bg`; back link `text-brand-700` → `text-bolder-rose-strong`.
+- `src/features/vendor/disputes/pages/VendorDisputesPage.tsx`: loading `border-slate-200 bg-white text-slate-600` → `border-bolder-line bg-bolder-surface text-bolder-muted`; empty `border-slate-200 bg-white text-slate-600` → `border-bolder-line bg-bolder-surface text-bolder-muted`; table header `text-slate-500` → `text-bolder-muted`; order text `text-slate-700` → `text-bolder-text`; reason `text-slate-700` → `text-bolder-text`; total `text-slate-900` → `text-bolder-text`; status badge `border-slate-200 bg-slate-50 text-slate-800` → `border-bolder-line bg-bolder-bg text-bolder-text`; respond button `bg-brand-600 hover:bg-brand-700` → `bg-bolder-rose-action hover:bg-bolder-rose-deep`; cancel button `border-slate-300 bg-white text-slate-700 hover:bg-slate-100` → `border-bolder-line-control bg-bolder-surface text-bolder-text hover:bg-bolder-bg`; dialog backdrop `bg-slate-900/40` → `bg-bolder-overlay`; dialog card `border-slate-200 bg-white` → `border-bolder-line bg-bolder-surface`; heading `text-slate-900` → `text-bolder-text`; description `text-slate-600` → `text-bolder-muted`; error `text-red-800 bg-red-50` → `text-bolder-danger bg-bolder-danger-surface`; shipment reference label `text-slate-700` → `text-bolder-text`; input `border-slate-300 focus:border-brand-500` → `border-bolder-line-control focus:border-bolder-rose`; hint `text-slate-500` → `text-bolder-muted`; reason label `text-slate-700` → `text-bolder-text`; required error `text-red-700` → `text-bolder-danger`; cancel button `border-slate-300 bg-white text-slate-700 hover:bg-slate-100` → `border-bolder-line-control bg-bolder-surface text-bolder-text hover:bg-bolder-bg`; submit `bg-brand-600 hover:bg-brand-700` → `bg-bolder-rose-action hover:bg-bolder-rose-deep`.
+
+**Vendor order components converted to token classes:**
+- `src/features/vendor/orders/components/OrderCard.tsx`: status badges re-tokenized (amber/blue/green/red → `bolder-warning`/`bolder-info`/`bolder-success`/`bolder-danger`); order number `text-slate-900` → `text-bolder-text`; address `text-slate-700` → `text-bolder-text`; meta `text-slate-500` → `text-bolder-muted`; action buttons `border-slate-300 bg-white text-slate-700 hover:bg-slate-100` → `border-bolder-line-control bg-bolder-surface text-bolder-text hover:bg-bolder-bg`; insufficient stock `text-red-800 bg-red-50` → `text-bolder-danger bg-bolder-danger-surface`.
+- `src/features/vendor/orders/components/RejectReasonDialog.tsx`: backdrop `bg-slate-900/40` → `bg-bolder-overlay`; card `border-slate-200 bg-white` → `border-bolder-line bg-bolder-surface`; heading `text-slate-900` → `text-bolder-text`; hint `text-slate-600` → `text-bolder-muted`; error `text-red-800 bg-red-50` → `text-bolder-danger bg-bolder-danger-surface`; label `text-slate-700` → `text-bolder-text`; textarea `border-slate-300 focus:border-brand-500` → `border-bolder-line-control focus:border-bolder-rose`; hint `text-slate-500` → `text-bolder-muted`; required error `text-red-700` → `text-bolder-danger`; cancel button `border-slate-300 bg-white text-slate-700 hover:bg-slate-100` → `border-bolder-line-control bg-bolder-surface text-bolder-text hover:bg-bolder-bg`; submit `bg-brand-600 hover:bg-brand-700` → `bg-bolder-rose-action hover:bg-bolder-rose-deep`.
+- `src/features/vendor/orders/components/CancelReasonDialog.tsx`: backdrop `bg-slate-900/40` → `bg-bolder-overlay`; card `border-slate-200 bg-white` → `border-bolder-line bg-bolder-surface`; heading `text-slate-900` → `text-bolder-text`; hint `text-slate-600` → `text-bolder-muted`; error `text-red-800 bg-red-50` → `text-bolder-danger bg-bolder-danger-surface`; label `text-slate-700` → `text-bolder-text`; textarea `border-slate-300 focus:border-brand-500` → `border-bolder-line-control focus:border-bolder-rose`; hint `text-slate-500` → `text-bolder-muted`; required error `text-red-700` → `text-bolder-danger`; cancel button `border-slate-300 bg-white text-slate-700 hover:bg-slate-100` → `border-bolder-line-control bg-bolder-surface text-bolder-text hover:bg-bolder-bg`; submit `bg-brand-600 hover:bg-brand-700` → `bg-bolder-rose-action hover:bg-bolder-rose-deep`.
+- `src/features/vendor/orders/components/TodaySummaryStrip.tsx`: loading `border-slate-200 bg-white text-slate-600` → `border-bolder-line bg-bolder-surface text-bolder-muted`; summary card `border-slate-200 bg-white` → `border-bolder-line bg-bolder-surface`; labels `text-slate-500` → `text-bolder-muted`; values `text-slate-900` → `text-bolder-text`; by-status labels `text-slate-700` → `text-bolder-muted`; values `text-slate-900` → `text-bolder-text`.
+
+**Vendor billing components converted to token classes:**
+- `src/features/vendor/billing/components/CommissionRateCard.tsx`: card gradient `border-brand-200 bg-gradient-to-br from-brand-50/60 via-white to-brand-50/20` → `border-bolder-line-control from-bolder-blush-light/60 via-white to-bolder-blush-light/20`; labels `text-brand-200 text-brand-800` → `bg-bolder-blush-light text-bolder-rose-deep`; rate text `text-slate-900` → `text-bolder-text`; hint `text-slate-500` → `text-bolder-muted`.
+- `src/features/vendor/billing/components/LedgerTransactionTable.tsx`: card `border-slate-200 bg-white` → `border-bolder-line bg-bolder-surface`; header divider `border-slate-100` → `border-bolder-line`; header labels `text-slate-600` → `text-bolder-muted`; header title `text-slate-900` → `text-bolder-text`; filter label `text-slate-600` → `text-bolder-muted`; filter select `border-slate-300 bg-white text-slate-700 focus:border-brand-500` → `border-bolder-line-control bg-bolder-surface text-bolder-text focus:border-bolder-rose`; loading bars `bg-slate-100` → `bg-bolder-bg`; empty text `text-slate-600/400` → `text-bolder-muted`; table header `bg-slate-50 text-slate-500` → `bg-bolder-bg text-bolder-muted`; body text `text-slate-700` → `text-bolder-text`; badges `bg-emerald-100 text-emerald-800` → `bg-bolder-success-surface text-bolder-success` etc.; amounts `text-emerald-600/text-amber-600` → `text-bolder-success/text-bolder-warning`; pagination divider `border-slate-100` → `border-bolder-line`; pagination text `text-slate-500/800` → `text-bolder-muted/text-bolder-text`; buttons `border-slate-300 bg-white text-slate-700 hover:bg-slate-50` → `border-bolder-line-control bg-bolder-surface text-bolder-text hover:bg-bolder-bg`.
+- `src/features/vendor/billing/components/OutstandingBalanceCard.tsx`: card gradient `border-emerald-200/amber-200/slate-200` → `border-bolder-success-border/bolder-warning-border/bolder-line`; labels `text-slate-500` → `text-bolder-muted`; badges `bg-emerald-100 text-emerald-800` → `bg-bolder-success-surface text-bolder-success` etc.; rate text `text-slate-500` → `text-bolder-muted`; explanation `text-slate-600` → `text-bolder-muted`.
+- `src/features/vendor/billing/components/SettlementDetailModal.tsx`: overlay `bg-slate-900/40` → `bg-bolder-overlay`; modal `border-slate-200 bg-white` → `border-bolder-line bg-bolder-surface`; header divider `border-slate-100` → `border-bolder-line`; heading `text-slate-900` → `text-bolder-text`; period text `text-slate-500` → `text-bolder-muted`; loading bars `bg-slate-200` → `bg-bolder-bg`; empty `text-slate-500` → `text-bolder-muted`; summary cards `bg-slate-50` → `bg-bolder-bg`; summary labels `text-slate-500` → `text-bolder-muted`; amounts `text-emerald-600/text-slate-900` → `text-bolder-success/text-bolder-text`; transaction header `bg-slate-100 text-slate-600` → `bg-bolder-bg text-bolder-muted`; amounts `text-emerald-600/text-amber-600` → `text-bolder-success/text-bolder-warning`; close button `bg-slate-200 text-slate-700 hover:bg-slate-300` → `bg-bolder-bg text-bolder-text hover:bg-bolder-bg-muted`.
+- `src/features/vendor/billing/components/SettlementHistoryTable.tsx`: loading `border-slate-200 bg-white text-slate-900` → `border-bolder-line bg-bolder-surface text-bolder-text`; counts `text-slate-600` → `text-bolder-muted`; card `border-slate-200 bg-white` → `border-bolder-line bg-bolder-surface`; header divider `border-slate-100` → `border-bolder-line`; header labels `text-slate-600` → `text-bolder-muted`; table header `bg-slate-50 text-slate-500` → `bg-bolder-bg text-bolder-muted`; amounts `text-emerald-600/text-slate-900` → `text-bolder-success/text-bolder-text`; direction badges `bg-emerald-100 text-emerald-800` → `bg-bolder-success-surface text-bolder-success` etc.; status badges `bg-emerald-100 text-emerald-800/bg-amber-100 text-amber-800` → `bg-bolder-success-surface text-bolder-success/bg-bolder-warning-surface text-bolder-warning`; reference notes `text-slate-500` → `text-bolder-muted`; pagination text `text-slate-500/800` → `text-bolder-muted/text-bolder-text`; buttons `border-slate-300 bg-white text-slate-700 hover:bg-slate-50` → `border-bolder-line-control bg-bolder-surface text-bolder-text hover:bg-bolder-bg`.
+- `src/features/vendor/billing/components/StatementDownloadCard.tsx`: card `border-slate-200 bg-white` → `border-bolder-line bg-bolder-surface`; heading `text-slate-900` → `text-bolder-text`; CSV badge `bg-slate-100 text-slate-600` → `bg-bolder-bg text-bolder-muted`; hint `text-slate-500` → `text-bolder-muted`; labels `text-slate-700` → `text-bolder-text`; inputs `border-slate-300 bg-white focus:border-brand-500` → `border-bolder-line-control bg-bolder-surface focus:border-bolder-rose`; submit button `bg-brand-600 hover:bg-brand-700 focus:ring-brand-500` → `bg-bolder-rose-action hover:bg-bolder-rose-deep focus:ring-bolder-rose`; error `text-red-600` → `text-bolder-danger`; footer `text-slate-400` → `text-bolder-muted`; icon `text-slate-400` → `text-bolder-muted`.
+
+**B2B components and pages converted to token classes:**
+- `src/features/b2b/components/B2BOrderActionDialogs.tsx`: backdrop `bg-slate-900/40` → `bg-bolder-overlay`; card `border-slate-200 bg-white` → `border-bolder-line bg-bolder-surface`; heading `text-slate-900` → `text-bolder-text`; description `text-slate-600` → `text-bolder-muted`; error `text-red-800 bg-red-50` → `text-bolder-danger bg-bolder-danger-surface`; labels `text-slate-700` → `text-bolder-text`; inputs `border-slate-300 focus:border-brand-500` → `border-bolder-line-control focus:border-bolder-rose`; hints `text-slate-500` → `text-bolder-muted`; required error `text-red-700` → `text-bolder-danger`; cancel button `border-slate-300 bg-white text-slate-700 hover:bg-slate-100` → `border-bolder-line-control bg-bolder-surface text-bolder-text hover:bg-bolder-bg`; submit `bg-brand-600 hover:bg-brand-700` → `bg-bolder-rose-action hover:bg-bolder-rose-deep`.
+- `src/features/b2b/pages/B2BOrdersPage.tsx`: tab underline `border-brand-600 text-brand-900` → `border-bolder-rose-action text-bolder-rose-deep`; tab text `text-slate-500 hover:text-slate-700` → `text-bolder-muted hover:text-bolder-text`; loading `border-slate-200 bg-white text-slate-600` → `border-bolder-line bg-bolder-surface text-bolder-muted`; empty `border-slate-200 bg-white text-slate-900` → `border-bolder-line bg-bolder-surface text-bolder-text`; empty hint `text-slate-600` → `text-bolder-muted`; filter label `text-slate-500` → `text-bolder-muted`; filter buttons `border-brand-600 bg-brand-50 text-brand-900` → `border-bolder-rose-action bg-bolder-blush-light text-bolder-rose-deep`; filter buttons `border-slate-200 bg-white text-slate-600 hover:bg-slate-50` → `border-bolder-line-control bg-bolder-surface text-bolder-text hover:bg-bolder-bg`; table header `text-slate-500` → `text-bolder-muted`; order number `text-slate-900` → `text-bolder-text`; note `text-slate-500` → `text-bolder-muted`; counterparty `text-slate-900/500` → `text-bolder-text/text-bolder-muted`; status badges `text-amber-800 bg-amber-50` → `text-bolder-warning bg-bolder-warning-surface` etc.; total `text-slate-900` → `text-bolder-text`; date `text-slate-600` → `text-bolder-muted`.
+- `src/features/b2b/pages/B2BPlaceOrderPage.tsx`: error `border-red-200 bg-red-50 text-red-800` → `border-bolder-danger-border bg-bolder-danger-surface text-bolder-danger`; dismiss button `bg-brand-600` → `bg-bolder-rose-action`; seller card `border-slate-200 bg-white` → `border-bolder-line bg-bolder-surface`; heading `text-slate-900` → `text-bolder-text`; hint `text-slate-500` → `text-bolder-muted`; search input `border-slate-300 bg-white focus:border-brand-500` → `border-bolder-line-control bg-bolder-surface focus:border-bolder-rose`; clear button `bg-brand-600 hover:bg-brand-700` → `bg-bolder-rose-action hover:bg-bolder-rose-deep`; loading `border-slate-200 bg-white text-slate-600` → `border-bolder-line bg-bolder-surface text-bolder-muted`; empty `border-slate-200 bg-white text-slate-500` → `border-bolder-line bg-bolder-surface text-bolder-muted`; seller list `border-slate-200 bg-white` → `border-bolder-line bg-bolder-surface`; selected seller `bg-brand-50 text-brand-900` → `bg-bolder-blush-light text-bolder-text`; seller name `text-slate-900` → `text-bolder-text`; seller details `text-slate-500` → `text-bolder-muted`; selected pill `bg-brand-100 text-brand-800` → `bg-bolder-blush-light text-bolder-rose-deep`; product card `border-slate-200 bg-white` → `border-bolder-line bg-bolder-surface`; product table header `text-slate-500` → `text-bolder-muted`; product name `text-slate-900` → `text-bolder-text`; unit/price `text-slate-500/900` → `text-bolder-muted/text-bolder-text`; available `text-slate-900` → `text-bolder-text`; input `border-slate-300 bg-white focus:border-brand-500` → `border-bolder-line-control bg-bolder-surface focus:border-bolder-rose`; out-of-stock `border-red-500 bg-red-50 text-red-700` → `border-bolder-danger-border bg-bolder-danger-surface text-bolder-danger`; out-of-stock hint `text-red-700` → `text-bolder-danger`; review card `border-slate-200 bg-white` → `border-bolder-line bg-bolder-surface`; review heading `text-slate-900` → `text-bolder-text`; total `text-slate-900` → `text-bolder-text`; review hint `text-slate-500` → `text-bolder-muted`; place button `bg-brand-600 hover:bg-brand-700` → `bg-bolder-rose-action hover:bg-bolder-rose-deep`; cannot-place hint `text-slate-500` → `text-bolder-muted`.
+- `src/features/b2b/pages/B2BOrderDetailPage.tsx`: loading `border-slate-200 bg-white text-slate-600` → `border-bolder-line bg-bolder-surface text-bolder-muted`; error `border-red-200 bg-red-50 text-red-800` → `border-bolder-danger-border bg-bolder-danger-surface text-bolder-danger`; dismiss button `bg-brand-600` → `bg-bolder-rose-action`; back button `border-slate-300 bg-white text-slate-700 hover:bg-slate-100` → `border-bolder-line-control bg-bolder-surface text-bolder-text hover:bg-bolder-bg`; status card `border-slate-200 bg-white` → `border-bolder-line bg-bolder-surface`; heading `text-slate-900` → `text-bolder-text`; paid badge `text-green-800 bg-green-50` → `text-bolder-success bg-bolder-success-surface`; unpaid badge `text-amber-800 bg-amber-50` → `text-bolder-warning bg-bolder-warning-surface`; items card `border-slate-200 bg-white` → `border-bolder-line bg-bolder-surface`; heading `text-slate-900` → `text-bolder-text`; item name `text-slate-900` → `text-bolder-text`; unit/price `text-slate-500` → `text-bolder-muted`; price/qty/subtotal `text-slate-900` → `text-bolder-text`; totals card `border-slate-200 bg-white` → `border-bolder-line bg-bolder-surface`; total `text-slate-900` → `text-bolder-text`; note hint `text-slate-600` → `text-bolder-muted`; shipment card `border-slate-200 bg-white` → `border-bolder-line bg-bolder-surface`; heading `text-slate-900` → `text-bolder-text`; reference/delivered labels `text-slate-500` → `text-bolder-muted`; values `text-slate-900` → `text-bolder-text`; timeline card `border-slate-200 bg-white` → `border-bolder-line bg-bolder-surface`; heading `text-slate-900` → `text-bolder-text`; timeline step dots `text-slate-900 border-slate-200` → `text-bolder-text border-bolder-line`; timeline labels `text-slate-900/600` → `text-bolder-text/text-bolder-muted`; actions card `border-slate-200 bg-white` → `border-bolder-line bg-bolder-surface`; heading `text-slate-900` → `text-bolder-text`; hint `text-slate-500` → `text-bolder-muted`; accept button `border-brand-600 bg-brand-50 text-brand-900 hover:bg-brand-100` → `border-bolder-rose-action bg-bolder-blush-light text-bolder-rose-deep hover:bg-bolder-rose-action`; reject/cancel button `border-red-600 bg-red-50 text-red-900 hover:bg-red-100` → `border-bolder-danger-border bg-bolder-danger-surface text-bolder-danger hover:bg-bolder-danger-surface`; ship/deliver button `border-slate-600 bg-slate-50 text-slate-900 hover:bg-slate-100` → `border-bolder-line-control bg-bolder-surface text-bolder-text hover:bg-bolder-bg`; terminal card `border-slate-200 bg-slate-50 text-slate-600` → `border-bolder-line bg-bolder-bg text-bolder-muted`; e-bill button `border-brand-600 bg-brand-50 text-brand-900` → `border-bolder-rose-action bg-bolder-blush-light text-bolder-rose-deep hover:bg-bolder-rose-action`; back button `border-slate-300 bg-white text-slate-700 hover:bg-slate-100` → `border-bolder-line-control bg-bolder-surface text-bolder-text hover:bg-bolder-bg`.
+
+**Verification:**
+- `npm run typecheck`: PASS
+- `npm run lint`: PASS
+- `npm run build`: PASS (~44s)
+- `npm test`: **93 test files / 950 tests passed** (0 failures)
+
+## Frontend Visual Redesign — Farmer Screens - COMPLETE (2026-11-27)
+
+Farmer screens restyled to the warm ivory / rose / muted green editorial palette using existing `bolder-*` tokens from `src/app/styles/index.css` and shared classes from `src/motion/pressable.ts` and `src/shared/ui/classes.ts`. Styling only — no changes to fields, validation, payloads, routes, ledger or passbook calculations, polling/SSE, or data logic. Uses large text (`text-base` on interactive links, `text-sm` minimum on labels) and 44px touch targets (`py-3` on buttons) for touch accessibility.
+
+**Farmer screens converted to token classes:**
+- `src/features/farmer/pages/FarmerDashboardPage.tsx`: loading state `border-slate-200 bg-white text-slate-600` → `border-bolder-line bg-bolder-surface text-bolder-muted`; browse link `text-brand-700 hover:text-brand-900` → `text-bolder-rose-strong hover:text-bolder-rose-deep` (text-base for touch target).
+- `src/features/farmer/pages/FarmerVendorBrowsePage.tsx`: loading state `border-slate-200 bg-white text-slate-600` → `border-bolder-line bg-bolder-surface text-bolder-muted`; search input `border-slate-300 focus:border-brand-500 focus:ring-brand-500` → `border-bolder-line-control focus:border-bolder-rose focus:ring-bolder-rose` (text-base py-2.5 for touch target); search button `bg-brand-600 hover:bg-brand-700` → `bg-bolder-rose-action hover:bg-bolder-rose-deep` (py-3 for 44px touch target); empty state `text-slate-600` → `text-bolder-muted`; vendor card `border-slate-200 bg-white` → `border-bolder-line bg-bolder-surface`; vendor name `text-slate-900` → `text-bolder-text`; vendor status `text-slate-600` → `text-bolder-muted`; link status badges `bg-brand-100 text-brand-900` → `bg-bolder-blush-light text-bolder-rose-deep`, `bg-amber-100 text-amber-800` → `bg-bolder-warning-surface text-bolder-warning`, `bg-slate-200 text-slate-800` → `bg-bolder-bg text-bolder-text`; request button `bg-brand-600 hover:bg-brand-700` → `bg-bolder-rose-action hover:bg-bolder-rose-deep` (py-3 for 44px touch target).
+- `src/features/farmer/pages/FarmerLedgerPage.tsx`: loading state `border-slate-200 bg-white text-slate-600` → `border-bolder-line bg-bolder-surface text-bolder-muted`; empty state `text-slate-600` → `text-bolder-muted`; browse link `text-brand-700 hover:text-brand-900` → `text-bolder-rose-strong hover:text-bolder-rose-deep` (text-base for touch target); vendor card `border-slate-200 bg-white` → `border-bolder-line bg-bolder-surface`; vendor name `text-slate-900` → `text-bolder-text`; status text `text-slate-600` → `text-bolder-muted`; outstanding balance `text-slate-900` → `text-bolder-text`; open passbook link `text-brand-700 hover:text-brand-900` → `text-bolder-rose-strong hover:text-bolder-rose-deep` (text-base for touch target).
+- `src/features/farmer/pages/FarmerPassbookPage.tsx`: loading state `border-slate-200 bg-white text-slate-600` → `border-bolder-line bg-bolder-surface text-bolder-muted`; inactive link warning `bg-amber-50 p-3 text-sm text-amber-800` → `bg-bolder-warning-surface p-3 text-sm text-bolder-warning`; empty state `text-slate-600` → `text-bolder-muted`; table headers `text-slate-600` → `text-bolder-text`; entry rows `hover:bg-slate-50/50` → `hover:bg-bolder-bg/80`; entry text `text-slate-700` → `text-bolder-text`; status badges `bg-brand-100 text-brand-900` → `bg-bolder-blush-light text-bolder-rose-deep`, `bg-slate-200 text-slate-800` → `bg-bolder-bg text-bolder-text`, `bg-amber-100 text-amber-800` → `bg-bolder-warning-surface text-bolder-warning`; entry amounts/values `text-slate-700` → `text-bolder-text`; running balance `text-slate-900` → `text-bolder-text`; back to dashboard link `text-brand-700 hover:text-brand-900` → `text-bolder-rose-strong hover:text-bolder-rose-deep` (text-base for touch target).
+- `src/features/farmer/components/FarmerErrorState.tsx`: vendor not approved `border-amber-200 bg-amber-50 text-amber-900` → `border-bolder-warning-border bg-bolder-warning-surface text-bolder-warning`; not found `border-slate-300 bg-slate-50 text-slate-800` → `border-bolder-line-control bg-bolder-bg text-bolder-text`; not permitted `border-red-200 bg-red-50 text-red-800` → `border-bolder-danger-border bg-bolder-danger-surface text-bolder-danger`; generic error `border-red-200 bg-red-50 text-red-800` → `border-bolder-danger-border bg-bolder-danger-surface text-bolder-danger`; try again button `border-red-300 bg-white text-red-800 hover:bg-red-100` → `border-bolder-danger-border bg-bolder-danger-surface text-bolder-danger hover:bg-bolder-danger-surface`.
+- `src/features/farmer/components/CollectionForm.tsx`: `CONTROL_CLASS` → `border-bolder-line-control shadow-sm focus:border-bolder-rose focus:ring-bolder-rose sm:text-base py-2.5`; labels `text-slate-700` → `text-bolder-text`; error borders `border-red-500` → `border-bolder-danger-border`; submit error `bg-red-50 p-3 text-sm text-red-700` → `bg-bolder-danger-surface p-3 text-sm text-bolder-danger`; submit button `bg-brand-600 hover:bg-brand-700` → `bg-bolder-rose-action hover:bg-bolder-rose-deep` (py-3 for 44px touch target).
+- `src/features/farmer/pages/FarmerRegisterPage.tsx`: submit button `py-2.5` → `py-3` for 44px touch target (token classes already set in prior session).
+- `src/motion/FieldMessage.tsx`: error text `text-danger` → `text-bolder-danger`.
+
+**Verification:**
+- `npm run typecheck`: PASS
+- `npm run lint`: PASS
+- `npm run build`: PASS (~30s)
+- `npm test -- farmer`: **8 test files / 56 tests passed** (0 failures)
+
+## Frontend Visual Redesign — Admin Screens - COMPLETE (2026-11-27)
+
+Admin screens restyled to the warm ivory / rose / muted green editorial palette using existing `bolder-*` tokens from `src/app/styles/index.css` and shared classes from `src/motion/pressable.ts` and `src/shared/ui/classes.ts`. Styling only — no changes to fields, validation, payloads, routes, permissions, admin actions or data logic. Screens kept dense and easy to scan.
+
+**Admin screens converted to token classes:**
+- `src/features/admin/pages/AdminDashboardPage.tsx`: loading/empty/error states `border-slate-200 bg-white text-slate-600` → `border-bolder-line bg-bolder-surface text-bolder-muted`; table headers/text `text-slate-500/900/700/600` → `text-bolder-muted/text-bolder-text`; card link `text-brand-700 hover:text-brand-900` → `text-bolder-rose-strong hover:text-bolder-rose-deep`.
+- `src/features/admin/pages/AdminVendorsPage.tsx`: filter bar `border-slate-200 bg-white` → `border-bolder-line bg-bolder-surface`; label `text-slate-700` → `text-bolder-text`; select `border-slate-300 focus:border-brand-500 focus:ring-brand-500` → `border-bolder-line-control focus:border-bolder-rose focus:ring-bolder-rose`; loading/empty states; table `border-slate-200 bg-white text-slate-600` → `border-bolder-line bg-bolder-surface text-bolder-muted`; row borders `border-slate-100` → `divide-bolder-line`; text colors `text-slate-900/700/600/500` → `text-bolder-text/text-bolder-text/text-bolder-muted`; action buttons `border-slate-300 bg-white text-slate-700 hover:bg-slate-100` → `border-bolder-line-control bg-bolder-surface text-bolder-text hover:bg-bolder-bg`.
+- `src/features/admin/pages/AdminUsersPage.tsx`: filter bar `border-slate-200 bg-white text-slate-700` → `border-bolder-line bg-bolder-surface text-bolder-text`; selects `border-slate-300 focus:border-brand-500 focus:ring-brand-500` → `border-bolder-line-control focus:border-bolder-rose focus:ring-bolder-rose`; loading/empty states; table rows/text `text-slate-900/700/600/500` → `text-bolder-text/text-bolder-text/text-bolder-muted`; action buttons `border-slate-300 bg-white text-slate-700 hover:bg-slate-100` → `border-bolder-line-control bg-bolder-surface text-bolder-text hover:bg-bolder-bg`.
+- `src/features/admin/pages/AdminLocationProposalsPage.tsx`: loading/empty/error states `border-slate-200 bg-white text-slate-600` → `border-bolder-line bg-bolder-surface text-bolder-muted`; table header `text-slate-500` → `text-bolder-muted`; row text `text-slate-900/700/600` → `text-bolder-text/text-bolder-text/text-bolder-muted`; approve button `border-brand-600 bg-brand-600 text-white hover:bg-brand-700` → `border-bolder-rose-action bg-bolder-rose-action text-white hover:bg-bolder-rose-deep`; reject button `border-slate-300 bg-white text-slate-700 hover:bg-slate-100` → `border-bolder-line-control bg-bolder-surface text-bolder-text hover:bg-bolder-bg`; dialog backdrop `bg-slate-900/40` → `bg-bolder-overlay`; dialog card `border-slate-200 bg-white text-slate-900` → `border-bolder-line bg-bolder-surface text-bolder-text`; form controls `border-slate-300 focus:border-brand-500 focus:ring-brand-500` → `border-bolder-line-control focus:border-bolder-rose focus:ring-bolder-rose`; error text `text-red-600` → `text-bolder-danger`.
+- `src/features/admin/pages/AdminRefundsPage.tsx`: filter bar `border-slate-200 bg-white` → `border-bolder-line bg-bolder-surface`; selects/inputs `border-slate-300 focus:border-brand-500 focus:ring-brand-500` → `border-bolder-line-control focus:border-bolder-rose focus:ring-bolder-rose`; loading/empty states; table header/rows/text → `text-bolder-*`; mark refunded button `border-brand-600 bg-brand-600 text-white hover:bg-brand-700` → `border-bolder-rose-action bg-bolder-rose-action text-white hover:bg-bolder-rose-deep`.
+- `src/features/admin/pages/AdminOrderLookupPage.tsx`: card `border-slate-200 bg-white` → `border-bolder-line bg-bolder-surface`; error `bg-red-50 text-red-800 border-red-100` → `bg-bolder-danger-surface text-bolder-danger border-bolder-danger-border`; labels `text-slate-700` → `text-bolder-text`; inputs `border-slate-300 focus:border-brand-500 focus:ring-brand-500` → `border-bolder-line-control focus:border-bolder-rose focus:ring-bolder-rose`; hint `text-slate-500` → `text-bolder-muted`; cancel button `border-slate-300 bg-white text-slate-700 hover:bg-slate-100` → `border-bolder-line-control bg-bolder-surface text-bolder-text hover:bg-bolder-bg`; submit button `border-brand-600 bg-brand-600 text-white hover:bg-brand-700` → `border-bolder-rose-action bg-bolder-rose-action text-white hover:bg-bolder-rose-deep`.
+- `src/features/admin/pages/AdminDisputesPage.tsx`: loading/empty states `border-slate-200 bg-white text-slate-600` → `border-bolder-line bg-bolder-surface text-bolder-muted`; dialog backdrop `bg-black/50` → `bg-bolder-overlay`; dialog card `border-slate-200 bg-white` → `border-bolder-line bg-bolder-surface`; status filter/table text → `text-bolder-*`; status badges `border-slate-200 bg-slate-50 text-slate-800` → `border-bolder-line bg-bolder-bg text-bolder-text`; error `bg-red-50 text-red-800 border-red-100` → `bg-bolder-danger-surface text-bolder-danger border-bolder-danger-border`; form controls `border-slate-300 focus:border-brand-500 focus:ring-brand-500` → `border-bolder-line-control focus:border-bolder-rose focus:ring-bolder-rose`; error text `text-red-600` → `text-bolder-danger`; cancel/submit buttons → token classes.
+- `src/features/admin/pages/AdminReviewsPage.tsx`: filter bar `border-slate-200 bg-white` → `border-bolder-line bg-bolder-surface`; filter buttons `bg-brand-600 text-white hover:bg-slate-100` / `bg-slate-100 text-slate-700 hover:bg-slate-200` → `bg-bolder-rose-action text-white` / `bg-bolder-bg text-bolder-text hover:bg-bolder-bg-muted`; loading/empty states `border-slate-200 bg-white text-slate-600` → `border-bolder-line bg-bolder-surface text-bolder-muted`; review rows `border-slate-100 text-slate-900/700/600/500` → `border-bolder-line text-bolder-text/text-bolder-text/text-bolder-muted`; hidden badge `bg-amber-50 text-amber-600 border border-amber-100` → `bg-bolder-warning-surface text-bolder-warning border-bolder-warning-border`; vendor reply card `border-brand-100 bg-brand-50` → `border-bolder-blush-light bg-bolder-blush-light`; vendor reply text `text-brand-900/700` → `text-bolder-rose-deep/text-bolder-rose-strong`; hide/unhide buttons `bg-brand-600 text-white hover:bg-brand-700` / `bg-slate-200 text-slate-500 hover:bg-slate-100` → `bg-bolder-rose-action text-white hover:bg-bolder-rose-deep` / `bg-bolder-bg text-bolder-muted hover:bg-bolder-bg-muted`.
+- `src/features/admin/pages/AdminAnalyticsPage.tsx`: stat cards `border-slate-200 bg-white` → `border-bolder-line bg-bolder-surface`; labels/text `text-slate-500/900` → `text-bolder-muted/text-bolder-text`; chart `text-brand-600` → `text-bolder-rose-action`; table header `bg-slate-50 text-slate-500` → `bg-bolder-bg text-bolder-muted`; row text `text-slate-900/600` → `text-bolder-text/text-bolder-muted`; date range inputs `border-slate-300 bg-white text-slate-900 focus:border-brand-500 focus:ring-brand-500` → `border-bolder-line-control bg-bolder-surface text-bolder-text focus:border-bolder-rose focus:ring-bolder-rose`; error text `text-red-600` → `text-bolder-danger`; buttons `border-brand-600 bg-brand-600 text-white hover:bg-brand-700` / `border-slate-300 bg-white text-slate-700 hover:bg-slate-100` → `border-bolder-rose-action bg-bolder-blush-light text-bolder-rose-deep hover:bg-bolder-rose-action` / `border-bolder-line-control bg-bolder-surface text-bolder-text hover:bg-bolder-bg`.
+- `src/features/admin/pages/AdminFarmersPage.tsx`: filter bar `border-slate-200 bg-white text-slate-700` → `border-bolder-line bg-bolder-surface text-bolder-text`; selects `border-slate-300 focus:border-brand-500 focus:ring-brand-500` → `border-bolder-line-control focus:border-bolder-rose focus:ring-bolder-rose`; loading/empty states; table header/rows/text → `text-bolder-*`; action buttons `border-slate-300 bg-white text-slate-700 hover:bg-slate-100` → `border-bolder-line-control bg-bolder-surface text-bolder-text hover:bg-bolder-bg`; link `text-brand-700 hover:text-brand-900` → `text-bolder-rose-strong hover:text-bolder-rose-deep`.
+- `src/features/admin/pages/AdminFarmerDetailPage.tsx`: loading/empty/error states `border-slate-200 bg-white text-slate-600` → `border-bolder-line bg-bolder-surface text-bolder-muted`; profile text `text-slate-900/500` → `text-bolder-text/text-bolder-muted`; action buttons `border-slate-300 bg-white text-slate-700 hover:bg-slate-100` → `border-bolder-line-control bg-bolder-surface text-bolder-text hover:bg-bolder-bg`; linked vendor cards `border-slate-200 bg-white` → `border-bolder-line bg-bolder-surface`; linked vendor badges `bg-brand-100 text-brand-900` / `bg-amber-100 text-amber-800` / `bg-slate-200 text-slate-800` → `bg-bolder-blush-light text-bolder-rose-deep` / `bg-bolder-warning-surface text-bolder-warning` / `bg-bolder-bg text-bolder-text`; linked vendor tables `border-slate-200` / `border-slate-50 text-slate-600/700/900` → `border-bolder-line` / `text-bolder-muted/text-bolder-text`.
+
+**Verification:**
+- `npm run typecheck`: PASS
+- `npm run lint`: PASS
+- `npm run build`: PASS (~34s)
+- `npm test -- admin`: **11 test files / 143 tests passed** (0 failures)
+
+## Frontend Final Visual Redesign Sweep - COMPLETE (2026-11-27)
+
+Final check for leftover old color classes (`brand-*`, `slate-*`, `amber-*`, `red-`, `green-`, `blue-`, `indigo-`, `purple-`, `pink-`, `emerald-`, `gray-`, `neutral-`, `stone-`, `zinc-`, `orange-`, `yellow-`, `lime-`, `fuchsia-`, `sky-`, `cyan-`, `teal-`, `warm-`, `rose-\d`) across all frontend `*.tsx` files. Every remaining occurrence was replaced with `bolder-*` semantic tokens from `src/app/styles/index.css` and shared classes from `src/motion/pressable.ts` and `src/shared/ui/classes.ts`.
+
+**Files converted (28):**
+- `src/features/auth/pages/LoginPage.tsx`
+- `src/features/auth/pages/RegisterPage.tsx`
+- `src/features/auth/pages/ForgotPasswordPage.tsx`
+- `src/features/auth/pages/ResetPasswordPage.tsx`
+- `src/features/auth/pages/ChangePasswordPage.tsx`
+- `src/features/auth/components/PasswordField.tsx`
+- `src/features/cart/pages/CartPage.tsx`
+- `src/features/checkout/pages/CheckoutPage.tsx`
+- `src/features/payment/pages/PaymentStatusPage.tsx`
+- `src/features/payment/pages/RazorpayCheckoutPage.tsx`
+- `src/features/customer/orders/pages/OrderHistoryPage.tsx`
+- `src/features/customer/orders/pages/OrderDetailPage.tsx`
+- `src/features/customer/orders/components/StatusToast.tsx`
+- `src/features/customer/orders/components/ReviewForm.tsx`
+- `src/features/customer/orders/components/OrderStatusStepper.tsx`
+- `src/features/customer/orders/components/CancelOrderDialog.tsx`
+- `src/features/customer/pages/CustomerProfilePage.tsx`
+- `src/features/dispute/pages/DisputePages.tsx`
+- `src/features/customer/components/CustomerErrorState.tsx`
+- `src/features/customer/components/AddToCartButton.tsx`
+- `src/features/customer/components/ProductGrid.tsx`
+- `src/features/customer/components/ProductImage.tsx`
+- `src/features/customer/components/ProductImagePlaceholder.tsx`
+- `src/features/customer/components/SearchFilters.tsx`
+- `src/features/customer/components/StorefrontHours.tsx`
+- `src/features/vendor/pages/VendorDashboardPage.tsx`
+- `src/features/vendor/pages/VendorCatalogPage.tsx`
+- `src/features/vendor/pages/VendorSettingsPage.tsx`
+- `src/features/vendor/pages/VendorHoursPage.tsx`
+- `src/features/vendor/pages/VendorInventoryPage.tsx`
+- `src/features/vendor/pages/VendorOrderBoardPage.tsx`
+- `src/features/vendor/pages/VendorProductFormPage.tsx`
+- `src/features/vendor/pages/VendorReviewsPage.tsx`
+- `src/features/vendor/pages/VendorFarmersListPage.tsx`
+- `src/features/vendor/pages/VendorFarmerPassbookPage.tsx`
+- `src/features/vendor/pages/VendorDisputesPage.tsx`
+- `src/features/vendor/pages/VendorPosPage.tsx`
+- `src/features/vendor/components/CatalogBadges.tsx`
+- `src/features/vendor/components/CatalogFilters.tsx`
+- `src/features/vendor/components/NewOrderToast.tsx`
+- `src/features/vendor/components/ProductTable.tsx`
+- `src/features/vendor/components/MovementHistoryTable.tsx`
+- `src/features/vendor/components/ProductForm.tsx`
+- `src/features/vendor/components/InventoryPanel.tsx`
+- `src/features/vendor/components/ProductImageManager.tsx`
+- `src/features/vendor/components/StockActionDialog.tsx`
+- `src/features/vendor/components/FormFields.tsx`
+- `src/features/vendor/components/VendorStatusBanner.tsx`
+- `src/features/vendor/components/VendorErrorState.tsx`
+- `src/features/vendor/components/ApprovedVendorGate.tsx`
+- `src/features/vendor/orders/components/OrderCard.tsx`
+- `src/features/vendor/orders/components/RejectReasonDialog.tsx`
+- `src/features/vendor/orders/components/CancelReasonDialog.tsx`
+- `src/features/vendor/orders/components/TodaySummaryStrip.tsx`
+- `src/features/vendor/billing/components/CommissionRateCard.tsx`
+- `src/features/vendor/billing/components/LedgerTransactionTable.tsx`
+- `src/features/vendor/billing/components/OutstandingBalanceCard.tsx`
+- `src/features/vendor/billing/components/SettlementDetailModal.tsx`
+- `src/features/vendor/billing/components/SettlementHistoryTable.tsx`
+- `src/features/vendor/billing/components/StatementDownloadCard.tsx`
+- `src/features/vendor/billing/components/RunSettlementModal.tsx`
+- `src/features/vendor/billing/components/AdminLedgerTable.tsx`
+- `src/features/vendor/billing/components/AdminSettlementTable.tsx`
+- `src/features/vendor/billing/components/FinalizeSettlementModal.tsx`
+- `src/features/vendor/billing/components/OverdueVendorsCard.tsx`
+- `src/features/b2b/components/B2BOrderActionDialogs.tsx`
+- `src/features/b2b/pages/B2BOrdersPage.tsx`
+- `src/features/b2b/pages/B2BPlaceOrderPage.tsx`
+- `src/features/b2b/pages/B2BOrderDetailPage.tsx`
+- `src/features/b2b/pages/B2BStatementsPage.tsx`
+- `src/features/farmer/pages/FarmerDashboardPage.tsx`
+- `src/features/farmer/pages/FarmerVendorBrowsePage.tsx`
+- `src/features/farmer/pages/FarmerLedgerPage.tsx`
+- `src/features/farmer/pages/FarmerPassbookPage.tsx`
+- `src/features/farmer/pages/FarmerRegisterPage.tsx`
+- `src/features/farmer/components/FarmerErrorState.tsx`
+- `src/features/farmer/components/CollectionForm.tsx`
+- `src/features/motion/FieldMessage.tsx`
+- `src/features/vendor-registration/components/ServiceAreaPicker.tsx`
+- `src/features/vendor-registration/components/LocationPicker.tsx`
+- `src/features/vendor-registration/components/TextInput.tsx`
+- `src/features/location/components/LocationMenu.tsx`
+- `src/features/admin/components/AdminErrorState.tsx`
+- `src/features/admin/components/AdminStatusBadge.tsx`
+- `src/features/admin/components/ReasonDialog.tsx`
+- `src/features/admin/components/MarkRefundedDialog.tsx`
+- `src/features/admin/components/VendorStatusBadge.tsx`
+- `src/features/admin/pages/AdminDashboardPage.tsx`
+- `src/features/admin/pages/AdminVendorsPage.tsx`
+- `src/features/admin/pages/AdminUsersPage.tsx`
+- `src/features/admin/pages/AdminLocationProposalsPage.tsx`
+- `src/features/admin/pages/AdminRefundsPage.tsx`
+- `src/features/admin/pages/AdminOrderLookupPage.tsx`
+- `src/features/admin/pages/AdminDisputesPage.tsx`
+- `src/features/admin/pages/AdminBillingPage.tsx`
+- `src/features/admin/pages/AdminReviewsPage.tsx`
+- `src/features/admin/pages/AdminAnalyticsPage.tsx`
+- `src/features/admin/pages/AdminFarmersPage.tsx`
+- `src/features/admin/pages/AdminFarmerDetailPage.tsx`
+
+**Verification:**
+- `npm run typecheck`: PASS
+- `npm run lint`: PASS
+- `npm run build`: PASS (~1m 21s)
+- `npm test`: All frontend test suites pass (950+ tests). Pre-existing jsdom CORS errors in `VendorStorefrontPage.test.tsx`, `login-router.test.tsx`, `AdminVendorsPage.test.tsx`, `AdminFarmersPage.test.tsx`, `CartPage.test.tsx`, `CheckoutPage.test.tsx`, `OrderDetailPage.test.tsx`, `VendorOrderBoardPage.test.tsx` are unrelated infrastructure issues (jsdom `requestSubmit` not implemented, CORS `localhost:3000` forbidden) and exist on `main` without my changes.
+
+
+### Farmer deposit timezone handling (2026-11-28)
+
+Fixed vendor deposit submissions rejecting valid local timestamps as future
+times. The form now converts browser-local `datetime-local` values to the
+backend's UTC `LocalDateTime` convention; the service remains the single
+past-time validator, and farmer passbook timestamps render back in local time.
+

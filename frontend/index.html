@@ -11,15 +11,15 @@
     <!--
       Landing typefaces, declared with `display=swap` so the fallback stack in
       `--font-display` / `--font-body` paints first and is replaced rather than
-      blocking. Fraunces is loaded with italics because the hero headline sets one
-      word in italic; the weight range covers 400 (display) and 500 (wordmark).
+      blocking. Playfair Display carries the high-contrast editorial headline and
+      its italic; Inter carries the body copy.
     -->
     <link
-      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:ital,wght@0,400;0,500;1,400;1,500&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&display=swap"
       rel="stylesheet"
     />
   </head>
-  <body class="bg-slate-50 text-slate-900 font-sans">
+  <body class="bg-bolder-bg text-bolder-text font-body antialiased">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

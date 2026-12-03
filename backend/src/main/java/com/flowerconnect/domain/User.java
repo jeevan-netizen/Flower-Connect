@@ -36,6 +36,14 @@ public class User {
     @Column(name = "phone", length = 32, unique = true)
     private String phone;
 
+    @Column(name = "address", length = 255)
+    private String address;
+
+    /** Farmer service area; null for non-farmers and legacy accounts awaiting setup. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "farmer_service_location_id")
+    private ServiceLocation farmerServiceLocation;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
     private Status status;

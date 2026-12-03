@@ -8,7 +8,7 @@ import {
 import { useNotificationStream } from "@/features/notification/hooks/useNotificationStream";
 import { FOCUS_RING_DARK, PRESSABLE } from "@/motion/pressable";
 
-const BUTTON_CLASS = `inline-flex items-center gap-2 rounded-sm text-[15px] font-medium text-bolder-text transition-colors duration-micro ease-standard hover:text-bolder-blush ${PRESSABLE} ${FOCUS_RING_DARK}`;
+const BUTTON_CLASS = `inline-flex items-center gap-2 rounded-sm text-[14px] font-medium text-bolder-text transition-colors duration-micro ease-standard hover:text-bolder-rose-strong ${PRESSABLE} ${FOCUS_RING_DARK}`;
 
 const PANEL_CLASS =
   "absolute right-0 top-full z-50 mt-2 w-80 border border-glass-border rounded-sm bg-bolder-bg shadow-glass";
@@ -116,7 +116,7 @@ export function NotificationBell({ enabled }: { enabled: boolean }) {
           strokeLinejoin="round"
           aria-hidden="true"
           focusable="false"
-          className="shrink-0"
+          className="h-5 w-5 shrink-0"
         >
           <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
           <path d="M13.73 21a2 2 0 0 1-3.46 0" />

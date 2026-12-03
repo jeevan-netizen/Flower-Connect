@@ -1,6 +1,7 @@
 package com.flowerconnect.farmer.service;
 
 import com.flowerconnect.domain.Role;
+import com.flowerconnect.domain.ServiceLocation;
 import com.flowerconnect.domain.User;
 import com.flowerconnect.domain.VendorProfile;
 import com.flowerconnect.exception.BusinessException;
@@ -13,6 +14,7 @@ import com.flowerconnect.farmer.repository.FarmerDepositRepository;
 import com.flowerconnect.farmer.repository.FarmerPaymentRepository;
 import com.flowerconnect.farmer.repository.FarmerVendorLinkRepository;
 import com.flowerconnect.repository.RoleRepository;
+import com.flowerconnect.repository.ServiceLocationRepository;
 import com.flowerconnect.repository.UserRepository;
 import com.flowerconnect.repository.VendorProfileRepository;
 import com.flowerconnect.security.util.EmailNormalizer;
@@ -47,6 +49,7 @@ public class FarmerLinkService {
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final VendorProfileRepository vendorProfileRepository;
+    private final ServiceLocationRepository serviceLocationRepository;
     private final PasswordEncoder passwordEncoder;
 
     /**
@@ -67,12 +70,16 @@ public class FarmerLinkService {
 
         Role farmerRole = roleRepository.findByName(FARMER_ROLE)
                 .orElseThrow(() -> new IllegalStateException(FARMER_ROLE + " role not found"));
+        ServiceLocation serviceLocation = serviceLocationRepository.findById(request.getServiceLocationId())
+                .orElseThrow(() -> BusinessException.badRequest("Selected service area does not exist"));
 
         User farmer = userRepository.save(User.builder()
                 .email(normalizedEmail)
                 .passwordHash(passwordEncoder.encode(request.getPassword()))
                 .fullName(request.getFullName())
                 .phone(normalizedPhone)
+                .address(request.getAddress())
+                .farmerServiceLocation(serviceLocation)
                 .role(farmerRole)
                 .status(User.Status.ACTIVE)
                 .build());
@@ -82,6 +89,8 @@ public class FarmerLinkService {
                 .email(farmer.getEmail())
                 .fullName(farmer.getFullName())
                 .role(FARMER_ROLE)
+                .address(farmer.getAddress())
+                .phone(farmer.getPhone())
                 .build();
     }
 
@@ -93,15 +102,14 @@ public class FarmerLinkService {
      */
     @Transactional(readOnly = true)
     public List<FarmerVendorResponse> listEligibleVendors(Long farmerId, String query) {
-        requireFarmer(farmerId);
+        User farmer = requireFarmer(farmerId);
+        Long serviceLocationId = farmerServiceLocationId(farmer);
 
         boolean hasQuery = query != null && !query.isBlank();
         String q = hasQuery ? query.toLowerCase() : null;
 
-        List<VendorProfile> vendors = vendorProfileRepository.findAllByStatus(VendorProfile.Status.APPROVED);
-        List<Long> vendorIds = vendors.stream()
-                .map(VendorProfile::getId)
-                .collect(Collectors.toList());
+        List<VendorProfile> vendors = vendorProfileRepository.findAllByStatusAndServiceLocationId(
+                VendorProfile.Status.APPROVED, serviceLocationId);
 
         Map<Long, FarmerVendorLink.Status> linkByVendor = linkRepository.findByFarmerId(farmerId).stream()
                 .collect(Collectors.toMap(
@@ -130,7 +138,8 @@ public class FarmerLinkService {
      */
     @Transactional
     public FarmerLinkResponse requestLink(Long farmerId, FarmerLinkRequest request) {
-        requireFarmer(farmerId);
+        User farmer = requireFarmer(farmerId);
+        Long serviceLocationId = farmerServiceLocationId(farmer);
 
         VendorProfile vendor = vendorProfileRepository.findById(request.getVendorId())
                 .orElseThrow(() -> BusinessException.notFound("Vendor not found"));
@@ -138,6 +147,9 @@ public class FarmerLinkService {
         // Vendor discovery visibility: only approved vendors can be linked.
         if (vendor.getStatus() != VendorProfile.Status.APPROVED) {
             throw BusinessException.badRequest("Vendor is not available for linking");
+        }
+        if (vendor.getServiceLocation() == null || !serviceLocationId.equals(vendor.getServiceLocation().getId())) {
+            throw BusinessException.badRequest("Vendor does not serve your farmer service area");
         }
 
         FarmerVendorLink existing = linkRepository.findByFarmerIdAndVendorId(farmerId, request.getVendorId())
@@ -246,12 +258,20 @@ public class FarmerLinkService {
 
     /* ------------------------------------------------------------- private */
 
-    private void requireFarmer(Long farmerId) {
+    private User requireFarmer(Long farmerId) {
         User user = userRepository.findById(farmerId)
                 .orElseThrow(() -> BusinessException.notFound("Farmer not found"));
         if (!FARMER_ROLE.equals(user.getRole().getName())) {
             throw BusinessException.forbidden("Only a farmer may perform this action");
         }
+        return user;
+    }
+
+    private Long farmerServiceLocationId(User farmer) {
+        if (farmer.getFarmerServiceLocation() == null) {
+            throw BusinessException.badRequest("Set your service area in your farmer profile first");
+        }
+        return farmer.getFarmerServiceLocation().getId();
     }
 
     private void requireVendorExists(Long vendorId) {

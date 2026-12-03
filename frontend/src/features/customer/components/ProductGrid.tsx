@@ -10,6 +10,8 @@ interface ProductGridProps {
    * product's own florist — the search surface uses `/search/products`.
    */
   detailPathBase?: string;
+  /** The selected delivery location, needed to serve product images. */
+  locationId?: number | null;
   showAddToCart?: boolean;
   onAddToCart?: (product: PublicProduct) => void;
   isAdding?: boolean;
@@ -28,13 +30,14 @@ export function ProductGrid({
   products,
   vendorId,
   detailPathBase,
+  locationId,
   showAddToCart = false,
   onAddToCart,
   isAdding = false,
   emptyMessage = "No products to show yet.",
 }: ProductGridProps) {
   if (products.length === 0) {
-    return <p className="text-sm text-slate-600">{emptyMessage}</p>;
+    return <p className="text-sm text-bolder-muted">{emptyMessage}</p>;
   }
 
   return (
@@ -45,6 +48,7 @@ export function ProductGrid({
             product={product}
             vendorId={vendorId}
             detailPathBase={detailPathBase}
+            locationId={locationId ?? null}
             showAddToCart={showAddToCart}
             onAddToCart={onAddToCart}
             isAdding={isAdding}

@@ -242,6 +242,7 @@ class FarmerLinkControllerTest {
         request.setPassword("Secret123");
         request.setFullName("Farm Owner");
         request.setPhone("+919999999999");
+        request.setServiceLocationId(1L);
         return request;
     }
 

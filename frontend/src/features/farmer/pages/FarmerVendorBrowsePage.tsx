@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { useEligibleVendors, useRequestLink } from "@/features/farmer/queries";
+import { useEligibleVendors, useFarmerProfile, useRequestLink } from "@/features/farmer/queries";
 import { FarmerErrorState } from "@/features/farmer/components/FarmerErrorState";
 import { Card, PageHeading } from "@/features/vendor/components/StatCard";
 import { AnimatedList } from "@/motion/AnimatedList";
+import { Link } from "react-router-dom";
 
 /**
  * Farmer's vendor discovery view: search approved vendors, see each one's link
@@ -11,14 +12,16 @@ import { AnimatedList } from "@/motion/AnimatedList";
  */
 export function FarmerVendorBrowsePage() {
   const [query, setQuery] = useState("");
+  const { data: profile, isPending: profilePending } = useFarmerProfile();
   const { data: vendors, isPending, error, refetch } = useEligibleVendors(
+    profile?.serviceLocationId ?? undefined,
     query || undefined,
   );
   const requestLink = useRequestLink();
 
-  if (isPending) {
+  if (profilePending || (profile?.serviceLocationId && isPending)) {
     return (
-      <div className="rounded-lg border border-slate-200 bg-white p-6 text-sm text-slate-600">
+      <div className="rounded-lg border bolder-line bg-bolder-surface p-6 text-sm text-bolder-muted">
         Loading vendors…
       </div>
     );
@@ -34,8 +37,14 @@ export function FarmerVendorBrowsePage() {
     <div className="space-y-6">
       <PageHeading
         title="Find a florist"
-        description="Search approved vendors and request to join one."
+        description={`Search approved vendors in ${profile?.serviceArea ? `${profile.serviceArea}, ${profile.serviceCity}` : "your saved farmer service area"} and request to join one.`}
       />
+
+      {!profile?.serviceLocationId && (
+        <div className="rounded-lg border border-bolder-warning-border bg-bolder-warning-surface p-4 text-sm text-bolder-warning">
+          Set your farmer service area in your <Link className="font-semibold underline" to="/farmer/profile">profile</Link> to find vendors.
+        </div>
+      )}
 
       <Card title="Search">
         <div className="flex flex-col sm:flex-row gap-3 sm:items-end">
@@ -45,71 +54,73 @@ export function FarmerVendorBrowsePage() {
             placeholder="Search by business name…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="flex-1 mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-brand-500 focus:ring-brand-500 sm:text-sm"
+            className="flex-1 mt-1 block w-full rounded-md border-bolder-line-control shadow-sm focus:border-bolder-rose focus:ring-bolder-rose sm:text-base py-2.5"
           />
           <button
             type="button"
-            disabled={requestLink.isPending}
+            disabled={requestLink.isPending || !profile?.serviceLocationId}
             onClick={() => refetch()}
-            className="rounded-md border border-transparent bg-brand-600 py-2 px-4 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="rounded-md border border-transparent bg-bolder-rose-action py-3 px-4 text-sm font-medium text-white hover:bg-bolder-rose-deep disabled:opacity-50 disabled:cursor-not-allowed ${PRESSABLE}"
           >
             Search
           </button>
         </div>
-        <p className="mt-2 text-xs text-slate-500">
-          Only approved florists appear here. Sending a request creates a
+        <p className="mt-2 text-xs text-bolder-muted">
+          Only approved florists serving your selected area appear here. Sending a request creates a
           "PENDING" link the vendor must accept.
         </p>
       </Card>
 
-      <Card title="Approved vendors">
-        {(vendors?.length ?? 0) === 0 ? (
-          <p className="text-sm text-slate-600">
+      <Card title="Approved vendors in your area">
+        {!profile?.serviceLocationId ? (
+          <p className="text-sm text-bolder-muted">Set your farmer service area in your profile to see local florists.</p>
+        ) : (vendors?.length ?? 0) === 0 ? (
+          <p className="text-sm text-bolder-muted">
             No approved vendors match your search.
           </p>
         ) : (
           <AnimatedList className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {(vendors ?? []).map((vendor) => (
-              <div
-                key={vendor.id}
-                className="rounded-lg border border-slate-200 bg-white p-4 flex flex-col justify-between"
-              >
-                <div>
-                  <h3 className="font-semibold text-slate-900">{vendor.businessName}</h3>
-                  <p className="mt-0.5 text-sm text-slate-600">
-                    {vendor.vendorStatus}
-                  </p>
-                </div>
-                <div className="mt-3 flex items-start justify-between gap-2">
+                <div
+                  key={vendor.id}
+                  className="rounded-lg border bolder-line bg-bolder-surface p-4 flex flex-col justify-between"
+                >
                   <div>
-                    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                      vendor.linkStatus === "ACTIVE"
-                        ? "bg-brand-100 text-brand-900"
-                        : vendor.linkStatus === "PENDING"
-                          ? "bg-amber-100 text-amber-800"
-                          : "bg-slate-200 text-slate-800"
-                    }`}>
-                      {vendor.linkStatus ?? "No link"}
-                    </span>
+                    <h3 className="font-semibold text-bolder-text">{vendor.businessName}</h3>
+                    <p className="mt-0.5 text-sm text-bolder-muted">
+                      {vendor.vendorStatus}
+                    </p>
                   </div>
-                  <button
-                    type="button"
-                    disabled={
-                      vendor.linkStatus !== null ||
-                      vendor.vendorStatus !== "APPROVED" ||
-                      pendingRequest
-                    }
-                    onClick={() => void requestLink.mutate(vendor.id)}
-                    className="mt-2 w-full rounded-md border border-transparent bg-brand-600 py-1.5 px-3 text-xs font-medium text-white hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {vendor.linkStatus === "PENDING"
-                      ? "Requested"
-                      : vendor.linkStatus === "ACTIVE"
-                        ? "Linked"
-                        : "Request to join"}
-                  </button>
+                  <div className="mt-3 flex items-start justify-between gap-2">
+                    <div>
+                      <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                        vendor.linkStatus === "ACTIVE"
+                          ? "bg-bolder-blush-light text-bolder-rose-deep"
+                          : vendor.linkStatus === "PENDING"
+                            ? "bg-bolder-warning-surface text-bolder-warning"
+                            : "bg-bolder-bg text-bolder-text"
+                      }`}>
+                        {vendor.linkStatus ?? "No link"}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={
+                        vendor.linkStatus !== null ||
+                        vendor.vendorStatus !== "APPROVED" ||
+                        pendingRequest
+                      }
+                      onClick={() => void requestLink.mutate(vendor.id)}
+                      className="mt-2 w-full rounded-md border border-transparent bg-bolder-rose-action py-3 px-3 text-xs font-medium text-white hover:bg-bolder-rose-deep disabled:opacity-50 disabled:cursor-not-allowed ${PRESSABLE}"
+                    >
+                      {vendor.linkStatus === "PENDING"
+                        ? "Requested"
+                        : vendor.linkStatus === "ACTIVE"
+                          ? "Linked"
+                          : "Request to join"}
+                    </button>
+                  </div>
                 </div>
-              </div>
             ))}
           </AnimatedList>
         )}

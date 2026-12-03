@@ -3,6 +3,7 @@ package com.flowerconnect.farmer.service;
 import com.flowerconnect.domain.Role;
 import com.flowerconnect.domain.User;
 import com.flowerconnect.domain.VendorProfile;
+import com.flowerconnect.domain.ServiceLocation;
 import com.flowerconnect.exception.BusinessException;
 import com.flowerconnect.exception.ErrorCode;
 import com.flowerconnect.farmer.domain.FarmerVendorLink;
@@ -14,6 +15,7 @@ import com.flowerconnect.farmer.repository.FarmerDepositRepository;
 import com.flowerconnect.farmer.repository.FarmerPaymentRepository;
 import com.flowerconnect.farmer.repository.FarmerVendorLinkRepository;
 import com.flowerconnect.repository.RoleRepository;
+import com.flowerconnect.repository.ServiceLocationRepository;
 import com.flowerconnect.repository.UserRepository;
 import com.flowerconnect.repository.VendorProfileRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -54,6 +56,8 @@ class FarmerLinkServiceTest {
     @Mock
     private VendorProfileRepository vendorProfileRepository;
     @Mock
+    private ServiceLocationRepository serviceLocationRepository;
+    @Mock
     private com.flowerconnect.security.util.EmailNormalizer emailNormalizer;
     @Mock
     private org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
@@ -78,12 +82,14 @@ class FarmerLinkServiceTest {
                 .id(1L)
                 .email("farmer@test.com")
                 .role(farmerRole)
+                .farmerServiceLocation(ServiceLocation.builder().id(1L).build())
                 .status(User.Status.ACTIVE)
                 .build();
 
         approvedVendor = VendorProfile.builder()
                 .id(10L)
                 .businessName("Green Acres")
+                .serviceLocation(ServiceLocation.builder().id(1L).build())
                 .status(VendorProfile.Status.APPROVED)
                 .build();
         pendingVendor = VendorProfile.builder()
@@ -115,10 +121,12 @@ class FarmerLinkServiceTest {
                 .password("Secret123")
                 .fullName("Farm Owner")
                 .phone("+919999999999")
+                .serviceLocationId(1L)
                 .build();
         when(userRepository.existsByEmail("farmer@test.com")).thenReturn(false);
         when(userRepository.existsByPhone("+919999999999")).thenReturn(false);
         when(roleRepository.findByName("FARMER")).thenReturn(Optional.of(farmerRole));
+        when(serviceLocationRepository.findById(1L)).thenReturn(Optional.of(ServiceLocation.builder().id(1L).build()));
         when(passwordEncoder.encode("Secret123")).thenReturn("hashed");
         when(userRepository.save(any(User.class))).thenReturn(User.builder()
                 .id(1L).email("farmer@test.com").fullName("Farm Owner")
@@ -140,6 +148,7 @@ class FarmerLinkServiceTest {
                 .email("farmer@test.com")
                 .password("Secret123")
                 .fullName("Farm Owner")
+                .serviceLocationId(1L)
                 .build();
         when(userRepository.existsByEmail("farmer@test.com")).thenReturn(true);
 
@@ -153,7 +162,7 @@ class FarmerLinkServiceTest {
     @Test
     void listEligibleVendorsReturnsApprovedVendorsWithLinkStatus() {
         when(userRepository.findById(1L)).thenReturn(Optional.of(farmer));
-        when(vendorProfileRepository.findAllByStatus(VendorProfile.Status.APPROVED))
+        when(vendorProfileRepository.findAllByStatusAndServiceLocationId(VendorProfile.Status.APPROVED, 1L))
                 .thenReturn(List.of(approvedVendor));
         when(linkRepository.findByFarmerId(1L)).thenReturn(List.of(pendingLink));
 
@@ -170,7 +179,7 @@ class FarmerLinkServiceTest {
     @Test
     void listEligibleVendorsFiltersByNameQuery() {
         when(userRepository.findById(1L)).thenReturn(Optional.of(farmer));
-        when(vendorProfileRepository.findAllByStatus(VendorProfile.Status.APPROVED))
+        when(vendorProfileRepository.findAllByStatusAndServiceLocationId(VendorProfile.Status.APPROVED, 1L))
                 .thenReturn(List.of(approvedVendor));
         when(linkRepository.findByFarmerId(1L)).thenReturn(List.of());
 

@@ -1,11 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
-import { useQueryClient } from "@tanstack/react-query";
+import { Link, useLocation } from "react-router-dom";
 import { useAuthStore } from "@/features/auth/stores/auth-store";
-import { useCart, clearCartCache } from "@/features/cart/queries";
-import { clearNotificationCache } from "@/features/notification/queries";
-import { clearVendorCache } from "@/features/vendor/queries";
-import { clearAdminCache } from "@/features/admin/queries";
+import { useCart } from "@/features/cart/queries";
 import { LocationMenu } from "@/features/location/components/LocationMenu";
 import { NotificationBell } from "@/features/notification/components/NotificationBell";
 import { FOCUS_RING_DARK, PRESSABLE } from "@/motion/pressable";
@@ -27,38 +23,40 @@ const FARMER_ROLE = "FARMER";
 const CUSTOMER_ROLE = "CUSTOMER";
 
 /**
- * Header link treatment on the dark landing surface: 15px, weight 500, blush on
- * hover, and the shared dark focus ring so keyboard focus is visible against the
- * near-black background.
+ * Header link treatment on the ivory surface: 14px, weight 500, rose on hover,
+ * and the shared focus ring so keyboard focus is always visible.
  */
 const NAV_LINK =
-  "rounded-sm text-[15px] font-medium text-bolder-text transition-colors duration-micro ease-standard hover:text-bolder-blush focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bolder-rose focus-visible:ring-offset-2 focus-visible:ring-offset-bolder-bg";
+  "rounded-sm text-[14px] font-medium text-bolder-text transition-colors duration-micro ease-standard hover:text-bolder-rose-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bolder-rose focus-visible:ring-offset-2 focus-visible:ring-offset-bolder-bg";
 
 /**
  * The pill in the right-hand cluster. Signed out it is the way in; signed in it
- * is the way out, so the two states share one shape and one focus ring.
+ * is the way out, so the two states share one shape and one focus ring. The
+ * primary action is rose; green is reserved for the botanical accents.
  */
 const NAV_PILL =
-  `inline-flex items-center rounded-pill border-[1.5px] border-bolder-blush px-6 py-[11px] text-[15px] font-medium text-bolder-blush transition-colors duration-micro ease-standard hover:bg-bolder-rose hover:text-bolder-bg hover:border-bolder-rose ${FOCUS_RING_DARK}`;
+  `inline-flex items-center rounded-pill border-[1.5px] border-transparent bg-bolder-rose-action px-6 py-[11px] text-[15px] font-medium text-white transition-colors duration-micro ease-standard hover:bg-bolder-rose-deep ${FOCUS_RING_DARK}`;
 
 /**
- * Three overlapping circles standing in for a rose head, sized by the design.
- * `fill-bolder-*` keeps the mark on the token palette, so it re-tints with the
- * theme rather than carrying its own hex.
+ * A five-petal rose head for the wordmark. `fill-bolder-*` keeps the mark on the
+ * token palette, so it re-tints with the theme rather than carrying its own hex.
  */
 function LogoMark() {
   return (
     <svg
-      width="30"
-      height="30"
-      viewBox="0 0 30 30"
+      width="29"
+      height="29"
+      viewBox="0 0 28 28"
       aria-hidden="true"
       focusable="false"
       className="shrink-0"
     >
-      <circle cx="11" cy="12" r="7" className="fill-bolder-rose-strong" />
-      <circle cx="19" cy="12" r="7" className="fill-bolder-rose" />
-      <circle cx="15" cy="19" r="7" className="fill-bolder-blush" />
+      <circle cx="14" cy="8" r="5.6" className="fill-bolder-rose-strong" opacity="0.92" />
+      <circle cx="20.2" cy="12.5" r="5.6" className="fill-bolder-rose" opacity="0.9" />
+      <circle cx="17.8" cy="19.6" r="5.6" className="fill-bolder-blush" opacity="0.95" />
+      <circle cx="10.2" cy="19.6" r="5.6" className="fill-bolder-rose" opacity="0.78" />
+      <circle cx="7.8" cy="12.5" r="5.6" className="fill-bolder-rose-strong" opacity="0.82" />
+      <circle cx="14" cy="14.2" r="3.1" className="fill-bolder-gold" />
     </svg>
   );
 }
@@ -115,10 +113,8 @@ function MenuIcon({ open }: { open: boolean }) {
  * assistive technology has to reason around.
  */
 export function SiteHeader() {
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const location = useLocation();
-  const { isAuthenticated, user, logout } = useAuthStore();
+  const { isAuthenticated, user } = useAuthStore();
   // The cart link below is rendered only for a customer, so the cart is
   // fetched only for a customer. An anonymous visitor, a florist and an admin
   // would each get a refusal the app has no use for — a 401 for the first two
@@ -154,19 +150,6 @@ export function SiteHeader() {
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [menuOpen]);
 
-  const handleLogout = () => {
-    // Vendor and admin data are each cached under their own query key; drop both
-    // so the next account to sign in on this tab never sees the previous user's
-    // profile, user list or vendor list.
-    clearVendorCache(queryClient);
-    clearAdminCache(queryClient);
-    clearCartCache(queryClient);
-    clearNotificationCache(queryClient);
-    logout();
-    setMenuOpen(false);
-    navigate("/", { replace: true });
-  };
-
   /**
    * The links themselves, so the bar and the panel cannot drift apart. Each
    * caller decides the wrapper; a link closes the panel on the way through.
@@ -176,11 +159,26 @@ export function SiteHeader() {
       <Link className={NAV_LINK} to="/">
         Home
       </Link>
-      <Link className={NAV_LINK} to="/browse">
-        Browse
-      </Link>
-      <Link className={NAV_LINK} to="/orders">
-        Orders
+      {/* Customer-facing catalogue links. Browsing is public, so an
+          unauthenticated visitor still sees Browse; a signed-in customer sees
+          Browse and Orders. A vendor or admin must not see customer browsing
+          or customer order history in the shared header. */}
+      {!isAuthenticated ? (
+        <Link className={NAV_LINK} to="/browse">
+          Browse
+        </Link>
+      ) : user?.role === CUSTOMER_ROLE ? (
+        <>
+          <Link className={NAV_LINK} to="/browse">
+            Browse
+          </Link>
+          <Link className={NAV_LINK} to="/orders">
+            Orders
+          </Link>
+        </>
+      ) : null}
+      <Link className={NAV_LINK} to="/profile">
+        Profile
       </Link>
 
       {isAuthenticated ? (
@@ -193,7 +191,7 @@ export function SiteHeader() {
               >
                 Cart
                 {cart?.totalItems && (
-                  <span className="ml-1 inline-flex items-center justify-center min-w-[1.5rem] h-[1.5rem] rounded-full bg-bolder-rose px-[6px] text-[10px] font-bold text-bolder-bg">
+                  <span className="ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-bolder-rose-action px-1 text-[10px] font-bold leading-none text-white">
                     {cart.totalItems}
                   </span>
                 )}
@@ -218,9 +216,6 @@ export function SiteHeader() {
           <span className="relative">
             <NotificationBell enabled={isAuthenticated} />
           </span>
-          <button type="button" onClick={handleLogout} className={NAV_PILL}>
-            Log out
-          </button>
         </>
       ) : (
         <>
@@ -252,17 +247,17 @@ export function SiteHeader() {
   );
 
   return (
-    <header className="relative bg-bolder-bg text-bolder-text">
+    <header className="relative border-b border-bolder-line-soft bg-bolder-bg text-bolder-text">
         <nav
           aria-label="Main"
-          className="mx-auto flex w-full max-w-landing items-center justify-between gap-4 sm:gap-6 px-5 py-4 sm:px-8 lg:px-14"
+          className="mx-auto flex w-full max-w-landing items-center justify-between gap-4 px-5 py-4 sm:gap-6 sm:px-8 lg:px-14"
         >
         <Link
           to="/"
-          className={`flex items-center gap-3 rounded-sm ${FOCUS_RING_DARK}`}
+          className={`flex min-w-0 items-center gap-2 rounded-sm sm:gap-2.5 ${FOCUS_RING_DARK}`}
         >
           <LogoMark />
-          <span className="font-display text-[20px] sm:text-[24px] font-medium leading-none">
+          <span className="font-display text-[18px] font-bold leading-none tracking-[-0.01em] sm:text-[23px]">
             FlowerConnect
           </span>
         </Link>
@@ -278,7 +273,7 @@ export function SiteHeader() {
         <div className="flex items-center gap-2 sm:gap-4 lg:gap-6">
           <LocationMenu onOpen={() => setMenuOpen(false)} />
           {isWide ? (
-            renderLinks("flex items-center gap-6 lg:gap-9")
+            renderLinks("flex items-center gap-6")
           ) : (
             <button
               type="button"
@@ -298,7 +293,7 @@ export function SiteHeader() {
       {!isWide && menuOpen && (
         <div
           id={panelId}
-          className="absolute inset-x-0 top-full z-50 border-t border-glass-border bg-bolder-bg px-5 pb-6 pt-4 shadow-glass sm:px-8"
+          className="absolute inset-x-0 top-full z-50 border-t border-bolder-line-soft bg-bolder-bg px-5 pb-6 pt-4 shadow-glass sm:px-8"
         >
           {renderLinks("flex flex-col items-start gap-5")}
         </div>

@@ -1,4 +1,4 @@
-import { ClockIcon, ShopIcon } from "./icons";
+import { ClockIcon, FlowerIcon } from "./icons";
 
 interface FloatingCard {
   readonly key: string;
@@ -19,6 +19,10 @@ interface FloatingCard {
  * These are the only elements in the app that use `backdrop-filter`: two small
  * cards over a mostly static hero, rather than a page-wide blur repainted on
  * every scroll frame.
+ *
+ * The cards sit just outside the bouquet's edges so they overlap it without
+ * covering the central flowers. Offsets are percentages of the photograph, so a
+ * card stays on the same part of the arrangement as the column grows.
  */
 const CARDS: readonly FloatingCard[] = [
   {
@@ -27,15 +31,15 @@ const CARDS: readonly FloatingCard[] = [
     subtitle: "Pick a delivery window",
     Icon: ClockIcon,
     tile: "bg-bolder-tile-leaf text-bolder-leaf-text",
-    position: "left-[-10px] top-[90px]",
+    position: "left-[-18px] top-[22%] xl:left-[-30px]",
   },
   {
     key: "arranged",
     title: "Arranged locally",
-    subtitle: "By florists you can trust",
-    Icon: ShopIcon,
+    subtitle: "By florists you trust",
+    Icon: FlowerIcon,
     tile: "bg-bolder-tile-rose text-bolder-rose",
-    position: "right-[-6px] bottom-[90px]",
+    position: "right-[-12px] bottom-[22%] xl:right-[-26px]",
   },
 ];
 
@@ -54,21 +58,21 @@ const CARDS: readonly FloatingCard[] = [
  */
 export function HeroFloatingCards() {
   return (
-    <div className="pointer-events-none absolute inset-0 hidden lg:block">
+    <div className="pointer-events-none absolute inset-0 z-20 hidden lg:block">
       {CARDS.map(({ key, title, subtitle, Icon, tile, position }) => (
         <div
           key={key}
-          className={`fc-glass fc-glass-float pointer-events-none absolute w-[198px] rounded-glass-card p-3 pr-[18px] shadow-glass ${position}`}
+          className={`fc-glass fc-glass-float pointer-events-none absolute w-[208px] rounded-glass-card p-3 pr-4 shadow-glass ${position}`}
         >
           <div className="flex items-center gap-3">
             <span
-              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-chip ${tile}`}
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-chip ${tile}`}
             >
-              <Icon className="h-[18px] w-[18px]" />
+              <Icon className="h-[19px] w-[19px]" />
             </span>
             <div className="min-w-0">
               <p className="text-[13px] font-semibold leading-tight text-bolder-text">{title}</p>
-              <p className="mt-0.5 text-[12px] leading-tight text-bolder-muted">{subtitle}</p>
+              <p className="mt-1 text-[12px] leading-tight text-bolder-muted">{subtitle}</p>
             </div>
           </div>
         </div>

@@ -36,7 +36,7 @@ describe("useEligibleVendors", () => {
     const vendors = [makeFarmerVendor()];
     mockFetchEligibleVendors.mockResolvedValue(vendors);
 
-    const { result } = renderHook(() => useEligibleVendors(""), { wrapper: wrapper() });
+    const { result } = renderHook(() => useEligibleVendors(1, ""), { wrapper: wrapper() });
 
     expect(mockFetchEligibleVendors).toHaveBeenCalledWith("");
     await waitFor(() => {
@@ -49,7 +49,7 @@ describe("useEligibleVendors", () => {
     const vendors = [makeFarmerVendor({ businessName: "Green Acres Florist" })];
     mockFetchEligibleVendors.mockResolvedValue(vendors);
 
-    const { result } = renderHook(() => useEligibleVendors("Green"), { wrapper: wrapper() });
+    const { result } = renderHook(() => useEligibleVendors(1, "Green"), { wrapper: wrapper() });
 
     expect(mockFetchEligibleVendors).toHaveBeenCalledWith("Green");
     await waitFor(() => {
@@ -61,7 +61,7 @@ describe("useEligibleVendors", () => {
   it("starts in loading state while fetching", async () => {
     mockFetchEligibleVendors.mockImplementation(() => new Promise(() => {}));
 
-    const { result } = renderHook(() => useEligibleVendors(""), { wrapper: wrapper() });
+    const { result } = renderHook(() => useEligibleVendors(1, ""), { wrapper: wrapper() });
 
     expect(result.current.isPending).toBe(true);
     expect(result.current.data).toBeUndefined();
