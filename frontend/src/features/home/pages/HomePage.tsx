@@ -14,7 +14,7 @@ import { BotanicalHero } from "@/shared/ui/Botanical";
  * its meaning instead, which is why it is on the page rather than in an `alt`.
  */
 const BOUQUET_DESCRIPTION =
-  "A hand-tied bouquet of rose, blush and gold flowers with green foliage, arranged in a fluted cream ceramic vase.";
+  "A bouquet of blush pink roses and green foliage arranged in a ribbed glass vase.";
 
 /**
  * Secondary account entry points: a compact underlined label with its own

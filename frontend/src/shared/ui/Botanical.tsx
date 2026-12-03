@@ -85,7 +85,7 @@ function Leaf({
 }
 
 /**
- * The landing hero still life, using the supplied photo reference artwork.
+ * The landing hero still life, using a clean Unsplash photograph by Alsu Vershinina.
  *
  * Three layers stack: a canvas-coloured wash that neutralises the hero's glow
  * directly behind the photograph, a diffuse floor shadow, and the photograph
@@ -100,7 +100,7 @@ export function BotanicalHero({ className = "" }: IllustrationProps) {
       <span aria-hidden="true" className="fc-bouquet-wash" />
       <span aria-hidden="true" className="fc-bouquet-shadow" />
       <img
-        src="/images/landing-bouquet.webp?ref=landing-hero-20261202"
+        src="/images/landing-bouquet.webp?ref=landing-hero-photo-20261203"
         alt=""
         aria-hidden="true"
         className="fc-bouquet-image relative z-[2] block h-auto w-full select-none object-contain"

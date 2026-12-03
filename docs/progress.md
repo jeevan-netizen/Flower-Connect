@@ -1,5 +1,14 @@
 # Progress
 
+## Landing bouquet photo replacement (2026-12-03)
+
+Replaced the low-resolution, edited 308x311 reference image with a clean
+1200x1200 crop of a blush rose bouquet in a ribbed glass vase. The new local
+WebP has no baked-in labels or vase artifacts. Photo by [Alsu Vershinina on
+Unsplash](https://unsplash.com/photos/a-glass-vase-filled-with-pink-roses-on-a-table-5s63ixeUpg4),
+free to use under the Unsplash License. Updated the page's screen-reader
+description to match the new artwork.
+
 ## Landing hero redesign (2026-12-02)
 
 The landing page is now a two-column editorial hero: copy and the delivery
