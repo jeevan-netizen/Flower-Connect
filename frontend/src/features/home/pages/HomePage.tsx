@@ -41,7 +41,7 @@ export function HomePage() {
               the rest of the app already runs and it collapses to nothing under
               `prefers-reduced-motion`.
             */}
-            <AnimatedList className="flex min-w-0 flex-col gap-6">
+            <AnimatedList className="relative z-10 flex min-w-0 flex-col gap-6">
               <span className="inline-flex w-fit items-center gap-2 rounded-pill border border-bolder-line bg-bolder-surface px-4 py-2 text-[14px] font-medium text-bolder-rose-strong shadow-card">
                 <MapPinIcon className="h-4 w-4" />
                 Local florists near you
