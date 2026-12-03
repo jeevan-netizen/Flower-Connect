@@ -1,11 +1,14 @@
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { useFarmerProfile, clearFarmerCache } from "@/features/farmer/queries";
+import { useFarmerProfile, useUpdateFarmerServiceArea, clearFarmerCache } from "@/features/farmer/queries";
 import { useAuthStore } from "@/features/auth/stores/auth-store";
 import { Card, PageHeading, StatCard } from "@/features/vendor/components/StatCard";
 import { FarmerErrorState } from "@/features/farmer/components/FarmerErrorState";
 import { AnimatedList } from "@/motion/AnimatedList";
 import { PRESSABLE, FOCUS_RING } from "@/motion/pressable";
+import { useServiceLocations } from "@/features/location/queries";
+import { LocationPicker } from "@/features/location/components/LocationPicker";
 
 /**
  * Farmer profile: the signed-in farmer's own name, mobile number and address,
@@ -18,6 +21,13 @@ export function FarmerProfilePage() {
   const queryClient = useQueryClient();
   const logout = useAuthStore((state) => state.logout);
   const { data: profile, isPending, error, refetch } = useFarmerProfile();
+  const { data: locations, isPending: locationsPending } = useServiceLocations();
+  const updateServiceArea = useUpdateFarmerServiceArea();
+  const [serviceLocationId, setServiceLocationId] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (profile) setServiceLocationId(profile.serviceLocationId);
+  }, [profile]);
 
   const handleLogout = () => {
     clearFarmerCache(queryClient);
@@ -47,6 +57,36 @@ export function FarmerProfilePage() {
         <StatCard label="Email" value={profile.email} />
         <StatCard label="Address" value={profile.address ?? "Not provided"} />
       </AnimatedList>
+
+      <Card title="Farmer service area">
+        <p className="mb-3 text-sm text-bolder-muted">
+          Vendor requests are limited to this area. Change it here whenever your farm area changes.
+        </p>
+        <LocationPicker
+          label="Farmer service area"
+          cities={locations}
+          value={serviceLocationId ? String(serviceLocationId) : ""}
+          hint="This saved area controls which vendors you can request to join."
+          disabled={locationsPending || updateServiceArea.isPending}
+          onChange={(value) => setServiceLocationId(Number(value))}
+        />
+        {updateServiceArea.error && (
+          <p role="alert" className="mt-2 text-sm text-bolder-danger">
+            Could not save your service area. Please try again.
+          </p>
+        )}
+        {updateServiceArea.isSuccess && (
+          <p role="status" className="mt-2 text-sm text-bolder-success">Service area saved.</p>
+        )}
+        <button
+          type="button"
+          disabled={!serviceLocationId || serviceLocationId === profile.serviceLocationId || updateServiceArea.isPending}
+          onClick={() => serviceLocationId && updateServiceArea.mutate(serviceLocationId)}
+          className={`mt-3 rounded-md bg-bolder-rose-action px-4 py-3 text-sm font-medium text-white hover:bg-bolder-rose-deep disabled:cursor-not-allowed disabled:opacity-50 ${PRESSABLE}`}
+        >
+          {updateServiceArea.isPending ? "Saving…" : "Save service area"}
+        </button>
+      </Card>
 
       <Card title="Account">
         <dl className="divide-y divide-bolder-line text-sm">

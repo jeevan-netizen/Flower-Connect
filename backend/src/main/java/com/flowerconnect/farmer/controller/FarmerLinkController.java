@@ -52,12 +52,12 @@ public class FarmerLinkController {
     }
 
     /**
-     * Lists vendors eligible to receive a link request (approved vendors), with
-     * the caller's link status when one exists.
+     * Lists approved vendors in the authenticated farmer's saved service area,
+     * with the caller's link status when one exists.
      */
     @Operation(summary = "List vendors eligible for a link request",
-            description = "AUTHENTICATED FARMER only. Returns approved vendors (excluding those already linked), "
-                    + "with the caller's existing link status when one exists.")
+            description = "AUTHENTICATED FARMER only. Returns approved vendors serving the caller's saved "
+                    + "farmer service area, with the caller's existing link status when one exists.")
     @GetMapping("/vendors")
     public ResponseEntity<List<FarmerVendorResponse>> listEligibleVendors(Authentication authentication,
                                                                           @RequestParam(required = false) String query) {

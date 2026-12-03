@@ -18,6 +18,14 @@ const CONTROL_CLASS = `mt-1 block w-full rounded-md border-bolder-line-control s
 
 type DepositFormValues = z.infer<typeof DEPOSIT_SCHEMA>;
 
+/** Convert a datetime-local value from the vendor's browser zone to the UTC
+ * LocalDateTime convention used by the backend clock and farmer ledger. */
+function toApiUtcDateTime(value: string): string | undefined {
+  if (!value) return undefined;
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? undefined : parsed.toISOString().slice(0, 19);
+}
+
 interface DepositFormProps {
   linkId: number;
   onSuccess?: () => void;
@@ -56,7 +64,7 @@ export function DepositForm({ linkId, onSuccess }: DepositFormProps) {
           flowerType: formValues.flowerType,
           grossKg: formValues.grossKg,
           pricePerKg: formValues.pricePerKg,
-          depositedAt: formValues.depositedAt || undefined,
+          depositedAt: toApiUtcDateTime(formValues.depositedAt ?? ""),
         },
       });
       reset();

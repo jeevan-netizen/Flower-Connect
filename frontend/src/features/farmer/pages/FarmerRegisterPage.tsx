@@ -8,6 +8,8 @@ import { FadeIn } from "@/motion/FadeIn";
 import { FieldMessage } from "@/motion/FieldMessage";
 import { SlideUp } from "@/motion/SlideUp";
 import { FIELD_TRANSITION, PRESSABLE } from "@/motion/pressable";
+import { useServiceLocations } from "@/features/location/queries";
+import { LocationPicker } from "@/features/location/components/LocationPicker";
 
 const farmerRegisterSchema = z
   .object({
@@ -21,6 +23,7 @@ const farmerRegisterSchema = z
         "Enter a valid phone number (7-15 digits, optional + prefix)",
       ),
     address: z.string().max(255, "Address must not exceed 255 characters").optional(),
+    serviceLocationId: z.coerce.number().int().positive("Select your service area"),
     password: z
       .string()
       .min(8, "Password must be at least 8 characters")
@@ -39,10 +42,13 @@ const CONTROL_CLASS = `mt-1 block w-full rounded-md border-bolder-line-control s
 export function FarmerRegisterPage() {
   const navigate = useNavigate();
   const { registerFarmer, isLoading, error } = useAuthStore();
+  const { data: locations, isPending: locationsPending } = useServiceLocations();
 
   const {
     register,
     handleSubmit,
+    watch,
+    setValue,
     formState: { errors },
   } = useForm<FarmerRegisterFormData>({
     resolver: zodResolver(farmerRegisterSchema),
@@ -50,7 +56,7 @@ export function FarmerRegisterPage() {
 
   const onSubmit = async (data: FarmerRegisterFormData) => {
     try {
-      await registerFarmer(data.fullName, data.email, data.phone || null, data.password, data.address || undefined);
+      await registerFarmer(data.fullName, data.email, data.phone || null, data.password, data.serviceLocationId, data.address || undefined);
       navigate("/login", { state: { registeredEmail: data.email, from: "/farmer" }, replace: true });
     } catch {
       // Error is handled by the auth store
@@ -74,7 +80,7 @@ export function FarmerRegisterPage() {
         <form className="mt-8 space-y-6" onSubmit={handleSubmit(onSubmit)}>
           <div className="space-y-4">
             <div>
-                <label htmlFor="fullName" className="block text-sm font-medium text-bolder-text">
+              <label htmlFor="fullName" className="block text-sm font-medium text-bolder-text">
                 Full name
               </label>
               <input
@@ -91,7 +97,7 @@ export function FarmerRegisterPage() {
             </div>
 
             <div>
-                <label htmlFor="email" className="block text-sm font-medium text-bolder-text">
+              <label htmlFor="email" className="block text-sm font-medium text-bolder-text">
                 Email address
               </label>
               <input
@@ -108,7 +114,7 @@ export function FarmerRegisterPage() {
             </div>
 
             <div>
-                <label htmlFor="phone" className="block text-sm font-medium text-bolder-text">
+              <label htmlFor="phone" className="block text-sm font-medium text-bolder-text">
                 Phone number
               </label>
               <input
@@ -125,7 +131,7 @@ export function FarmerRegisterPage() {
             </div>
 
             <div>
-                <label htmlFor="address" className="block text-sm font-medium text-bolder-text">
+              <label htmlFor="address" className="block text-sm font-medium text-bolder-text">
                 Address
               </label>
               <input
@@ -139,6 +145,18 @@ export function FarmerRegisterPage() {
                 {...register("address")}
               />
               <FieldMessage id="address-note" message={errors.address?.message} reserve />
+            </div>
+
+            <div>
+              <LocationPicker
+                label="Farmer service area"
+                cities={locations}
+                value={watch("serviceLocationId") ? String(watch("serviceLocationId")) : ""}
+                error={errors.serviceLocationId?.message}
+                hint="This area determines which florists you can request to join. You can change it later in your profile."
+                disabled={locationsPending || isLoading}
+                onChange={(value) => setValue("serviceLocationId", Number(value), { shouldValidate: true })}
+              />
             </div>
 
             <div>

@@ -223,6 +223,14 @@ export function formatDateTime(value: string | null | undefined): string {
   return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleString();
 }
 
+/** Render a backend UTC LocalDateTime in the browser's local timezone. */
+export function formatUtcDateTime(value: string | null | undefined): string {
+  if (!value) return "—";
+  const hasZone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(value);
+  const parsed = new Date(hasZone ? value : `${value}Z`);
+  return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleString();
+}
+
 /**
  * Who caused a stock movement. A `null` actor is the scheduled expiry sweep,
  * which has no authenticated user (D-25) — naming it is more honest than

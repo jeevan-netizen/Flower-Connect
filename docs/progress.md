@@ -1,5 +1,47 @@
 # Progress
 
+## Landing hero redesign (2026-12-02)
+
+The landing page is now a two-column editorial hero: copy and the delivery
+picker on the left, the bouquet filling the right half. The bouquet is no longer
+a boxed 360px image; it is the supplied photograph masked at its edges so it
+sits directly on the cream canvas, with the two glass notes (`Same-day slots`,
+`Arranged locally`) rendered as real HTML over it instead of being baked into
+the artwork.
+
+- **Artwork.** The supplied `public/images/landing-bouquet.webp` had both labels
+  baked in. They are reconstructed locally with OpenCV (normalised-convolution
+  colour fill), and the studio backdrop is relit towards `--color-bg`, because it
+  was 10-25 levels darker and warmer than the page and read as a panel once
+  blended. No image-generation credits were available, so this is a local repair
+  of the reference asset, not a new render.
+- **Tokens.** `--color-bg` is `#FAF8F5`, text `#1C1917`, muted `#57534E`,
+  rose `#A66376`, action `#882948` (hover `#701F3A`). New `--color-line-soft`
+  (`#EFECE6`), `--color-line-card`/`--color-line` (`#EAE5DC`),
+  `--color-line-pill` (`#E5E0D8`), `--color-surface-card` (`#FAF7F2`),
+  `--shadow-search` (`0 4px 20px rgba(0,0,0,0.04)`). Display type is Playfair
+  Display, body is Inter.
+- **Hero.** Badge pill (pin + "Local florists near you"), three-line headline
+  with `beautifully` in italic rose, 440px subheadline, one white search pill
+  (location select + chevron + "Explore Flowers"), three secondary links with
+  helper text, four 1140px feature cards at a 16px gap.
+- **Chrome.** Header uses a `#EFECE6` hairline, the serif bold wordmark and a
+  24px link gap; the location label collapses to its pin below `sm` so the
+  wordmark and the menu button fit. The footer is one hairline and the centred
+  copyright. The `Bloom` watermark was removed.
+- `HeroFloatingCards` is now rendered by `HomePage` (it was previously unused).
+
+Known visual limit: the repaired regions are soft washes; at the hero's 600-700px
+display width they read as shallow depth of field, but the source asset is only
+308x311, so it does not survive much larger.
+
+## Farmer vendor area persistence (2026-12-02)
+
+Farmer service area is collected at registration and persisted on the farmer's
+user row. Vendor discovery and join requests use that saved area server-side.
+Farmers may change the area only from their profile; the browse page has no area
+picker. Legacy farmer accounts have no area until they set one in their profile.
+
 Tracks what has been implemented and what remains. Updated after each session.
 
 ## Demo seed data
@@ -2623,4 +2665,11 @@ Final check for leftover old color classes (`brand-*`, `slate-*`, `amber-*`, `re
 - `npm run build`: PASS (~1m 21s)
 - `npm test`: All frontend test suites pass (950+ tests). Pre-existing jsdom CORS errors in `VendorStorefrontPage.test.tsx`, `login-router.test.tsx`, `AdminVendorsPage.test.tsx`, `AdminFarmersPage.test.tsx`, `CartPage.test.tsx`, `CheckoutPage.test.tsx`, `OrderDetailPage.test.tsx`, `VendorOrderBoardPage.test.tsx` are unrelated infrastructure issues (jsdom `requestSubmit` not implemented, CORS `localhost:3000` forbidden) and exist on `main` without my changes.
 
+
+### Farmer deposit timezone handling (2026-11-28)
+
+Fixed vendor deposit submissions rejecting valid local timestamps as future
+times. The form now converts browser-local `datetime-local` values to the
+backend's UTC `LocalDateTime` convention; the service remains the single
+past-time validator, and farmer passbook timestamps render back in local time.
 

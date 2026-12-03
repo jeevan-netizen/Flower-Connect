@@ -48,6 +48,9 @@ public interface VendorProfileRepository
 
     List<VendorProfile> findAllByStatus(VendorProfile.Status status);
 
+    List<VendorProfile> findAllByStatusAndServiceLocationId(
+            VendorProfile.Status status, Long serviceLocationId);
+
     Page<VendorProfile> findPageByStatus(VendorProfile.Status status, Pageable pageable);
 
     /**

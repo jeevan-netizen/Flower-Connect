@@ -78,3 +78,24 @@ export function CheckCircleIcon(props: IconProps) {
     </Icon>
   );
 }
+
+export function ChevronDownIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="m6 9 6 6 6-6" />
+    </Icon>
+  );
+}
+
+export function FlowerIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="12" cy="7" r="3.1" />
+      <circle cx="16.7" cy="10.4" r="3.1" />
+      <circle cx="14.9" cy="16" r="3.1" />
+      <circle cx="9.1" cy="16" r="3.1" />
+      <circle cx="7.3" cy="10.4" r="3.1" />
+      <circle cx="12" cy="11.9" r="1.9" />
+    </Icon>
+  );
+}

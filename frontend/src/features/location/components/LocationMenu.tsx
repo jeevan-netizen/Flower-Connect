@@ -8,10 +8,10 @@ import { formatSelectedLocation } from "@/features/location/types";
 import { MapPinIcon } from "@/features/home/components/icons";
 import { FOCUS_RING_DARK, PRESSABLE } from "@/motion/pressable";
 
-const BUTTON_CLASS = `inline-flex items-center gap-2 rounded-sm text-[15px] font-medium text-bolder-text transition-colors duration-micro ease-standard hover:text-bolder-blush ${PRESSABLE} ${FOCUS_RING_DARK}`;
+const BUTTON_CLASS = `-m-2 inline-flex items-center gap-2 rounded-sm p-2 text-[14px] font-medium text-bolder-text transition-colors duration-micro ease-standard hover:text-bolder-rose-strong ${PRESSABLE} ${FOCUS_RING_DARK}`;
 
 const PANEL_CLASS =
-  "absolute inset-x-0 top-full z-50 border-t border-bolder-line bg-bolder-surface px-5 py-4 shadow-glass sm:px-8";
+  "absolute inset-x-0 top-full z-50 border-t border-bolder-line-soft bg-bolder-surface px-5 py-4 shadow-glass sm:px-8";
 
 interface LocationMenuProps {
   /**
@@ -104,7 +104,14 @@ export function LocationMenu({ onOpen }: LocationMenuProps) {
         className={BUTTON_CLASS}
       >
         <MapPinIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-        <span>{selected ? formatSelectedLocation(selected) : "Set location"}</span>
+        {/*
+          The label is the button's visible text, but below `sm` the header has no
+          room for the wordmark and a two-line "Set location"; the pinned
+          `aria-label` above keeps the control named for assistive technology.
+        */}
+        <span className="hidden whitespace-nowrap sm:inline">
+          {selected ? formatSelectedLocation(selected) : "Set location"}
+        </span>
       </button>
 
       {open && (

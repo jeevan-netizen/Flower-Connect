@@ -30,6 +30,7 @@ export interface FarmerRegisterRequest {
   fullName: string;
   phone?: string | null;
   address?: string;
+  serviceLocationId: number;
 }
 
 export interface FarmerRegisterResponse {
@@ -89,6 +90,9 @@ export interface FarmerProfile {
   phone: string | null;
   address: string | null;
   role: string;
+  serviceLocationId: number | null;
+  serviceArea: string | null;
+  serviceCity: string | null;
 }
 
 /** Mirrors `FarmerCollectionRequest`. */

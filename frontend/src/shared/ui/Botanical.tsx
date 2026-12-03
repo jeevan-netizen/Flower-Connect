@@ -86,18 +86,24 @@ function Leaf({
 
 /**
  * The landing hero still life, using the supplied photo reference artwork.
+ *
+ * Three layers stack: a canvas-coloured wash that neutralises the hero's glow
+ * directly behind the photograph, a diffuse floor shadow, and the photograph
+ * itself, masked at its edges. Together they put the bouquet on the page
+ * canvas instead of in a card. Its width is the caller's decision — the hero
+ * gives it the whole right column, so it can run larger here than any fixed cap
+ * would allow.
  */
 export function BotanicalHero({ className = "" }: IllustrationProps) {
   return (
-    <div
-      className={`relative mx-auto aspect-[308/311] w-full max-w-[360px] overflow-hidden ${className}`}
-      data-testid="botanical-hero"
-    >
+    <div className={`relative w-full ${className}`} data-testid="botanical-hero">
+      <span aria-hidden="true" className="fc-bouquet-wash" />
+      <span aria-hidden="true" className="fc-bouquet-shadow" />
       <img
-        src="/images/landing-bouquet.webp?ref=landing-hero-20261128"
+        src="/images/landing-bouquet.webp?ref=landing-hero-20261202"
         alt=""
         aria-hidden="true"
-        className="absolute inset-0 h-full w-full object-contain"
+        className="fc-bouquet-image relative z-[2] block h-auto w-full select-none object-contain"
       />
     </div>
   );

@@ -6,6 +6,7 @@ import {
 } from "@/features/location/hooks/useLocationSelection";
 import { LocationOptions } from "@/features/location/components/LocationOptions";
 import { FOCUS_RING_DARK, PRESSABLE } from "@/motion/pressable";
+import { ChevronDownIcon } from "./icons";
 
 /** The existing browse route. No new route and no new API is introduced here. */
 const BROWSE_PATH = "/browse";
@@ -59,27 +60,33 @@ export function HeroSearch() {
         : null;
 
   return (
-    <div className="w-full max-w-[510px]">
+    <div className="w-full max-w-[490px]">
       <form
         role="search"
         onSubmit={handleSubmit}
-        className="flex w-full flex-col gap-2 rounded-pill border border-bolder-line bg-bolder-surface/95 p-2 pl-5 shadow-search transition-shadow duration-micro ease-standard focus-within:ring-2 focus-within:ring-bolder-rose sm:flex-row sm:items-center sm:gap-3 sm:pl-6"
+        className="flex w-full flex-col gap-2 rounded-pill border border-bolder-line-soft bg-white p-1.5 pl-2 shadow-search transition-shadow duration-micro ease-standard focus-within:ring-2 focus-within:ring-bolder-rose sm:flex-row sm:items-center"
       >
         <label htmlFor="home-location" className="sr-only">
           Delivery location
         </label>
-        <select
-          id="home-location"
-          value={selected ? String(selected.id) : ""}
-          disabled={unavailable}
-          onChange={(event) => selectById(event.target.value)}
-          className="w-full flex-1 rounded-pill bg-transparent px-1 py-3 text-[15px] text-bolder-plum outline-none disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          <LocationOptions cities={cities} />
-        </select>
+        <div className="relative min-w-0 flex-1">
+          <select
+            id="home-location"
+            value={selected ? String(selected.id) : ""}
+            disabled={unavailable}
+            onChange={(event) => selectById(event.target.value)}
+            className="w-full appearance-none rounded-pill bg-transparent py-3 pl-4 pr-10 text-[14px] text-bolder-text outline-none disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <LocationOptions cities={cities} />
+          </select>
+          <ChevronDownIcon
+            aria-hidden="true"
+            className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-bolder-muted"
+          />
+        </div>
         <button
           type="submit"
-          className={`w-full shrink-0 rounded-pill bg-bolder-rose-action px-6 py-3 text-[15px] font-semibold text-white shadow-button transition-[background-color,transform] duration-micro ease-standard hover:-translate-y-0.5 hover:bg-bolder-rose-deep motion-reduce:hover:translate-y-0 sm:w-auto ${PRESSABLE} ${FOCUS_RING_DARK}`}
+          className={`w-full shrink-0 rounded-pill bg-bolder-rose-action px-6 py-3 text-[14px] font-semibold text-white shadow-button transition-[background-color,transform] duration-micro ease-standard hover:-translate-y-0.5 hover:bg-bolder-rose-deep motion-reduce:hover:translate-y-0 sm:w-auto ${PRESSABLE} ${FOCUS_RING_DARK}`}
         >
           Explore Flowers
         </button>

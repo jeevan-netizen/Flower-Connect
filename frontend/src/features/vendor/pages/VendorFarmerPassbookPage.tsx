@@ -4,7 +4,7 @@ import { Card, PageHeading, StatCard } from "@/features/vendor/components/StatCa
 import { FarmerErrorState } from "@/features/farmer/components/FarmerErrorState";
 import { DepositForm } from "@/features/farmer/components/DepositForm";
 import { formatMoney } from "@/features/vendor/format";
-import { formatDateTime } from "@/features/vendor/format";
+import { formatUtcDateTime } from "@/features/vendor/format";
 import { AnimatedList } from "@/motion/AnimatedList";
 
 /**
@@ -85,7 +85,7 @@ export function VendorFarmerPassbookPage() {
                   </td>
                   <td className="px-3 py-2 text-bolder-text">{collection.mode}</td>
                   <td className="px-3 py-2 text-bolder-text">
-                    {formatDateTime(collection.requestedAt)}
+                    {formatUtcDateTime(collection.requestedAt)}
                   </td>
                   <td className="px-3 py-2 text-bolder-text">
                     {collection.note ?? "—"}

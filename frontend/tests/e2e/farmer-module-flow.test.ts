@@ -90,6 +90,7 @@ test("farmer module: register, join, deposits, collections, suspension", async (
       password: "FarmerPass123!",
       fullName: "E2e Farmer",
       phone: `+919000001${farmerSuffix % 1000}`,
+      serviceLocationId: 1,
     },
   );
   await expectStatus(farmerRegister, 201);

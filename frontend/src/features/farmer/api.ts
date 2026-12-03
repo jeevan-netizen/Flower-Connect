@@ -53,6 +53,11 @@ export async function requestLink(vendorId: number): Promise<FarmerLink> {
   return response.data;
 }
 
+export async function updateFarmerServiceArea(serviceLocationId: number): Promise<FarmerProfile> {
+  const response = await api.put<FarmerProfile>("/farmer/profile/service-area", { serviceLocationId });
+  return response.data;
+}
+
 /**
  * `GET /api/v1/farmer/links/{linkId}/passbook` — the farmer's own link passbook:
  * link summary, outstanding balance, combined deposit/collection entries with

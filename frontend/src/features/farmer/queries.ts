@@ -7,6 +7,7 @@ import {
   fetchFarmerLinks,
   fetchFarmerPassbook,
   fetchFarmerProfile,
+  updateFarmerServiceArea,
   fetchVendorCollections,
   fetchVendorFarmerLinks,
   fetchVendorPassbook,
@@ -23,7 +24,7 @@ export const farmerKeys = {
   all: ["farmer"] as const,
   links: ["farmer", "links"] as const,
   vendorLinks: ["vendor", "farmer-links"] as const,
-  eligibleVendors: ["farmer", "vendors"] as const,
+  eligibleVendors: (serviceLocationId?: number, query?: string) => ["farmer", "vendors", serviceLocationId, query] as const,
   passbook: (linkId: number) => ["farmer", "passbook", linkId] as const,
   profile: ["farmer", "profile"] as const,
   vendorCollections: (status: string) => ["vendor", "collections", status] as const,
@@ -61,11 +62,11 @@ export function useFarmerProfile() {
  * `GET /api/v1/farmer/vendors?query=` — vendors eligible to receive a link
  * request, keyed by the search query.
  */
-export function useEligibleVendors(query?: string) {
+export function useEligibleVendors(serviceLocationId: number | undefined, query?: string) {
   return useQuery<FarmerVendor[]>({
-    queryKey: [...farmerKeys.eligibleVendors, query ?? undefined],
+    queryKey: farmerKeys.eligibleVendors(serviceLocationId, query),
     queryFn: () => fetchEligibleVendors(query),
-    enabled: true,
+    enabled: serviceLocationId !== undefined,
   });
 }
 
@@ -78,8 +79,19 @@ export function useRequestLink() {
     onSuccess: (_link, _vendorId) => {
       void queryClient.invalidateQueries({ queryKey: farmerKeys.links });
       void queryClient.invalidateQueries({
-        queryKey: farmerKeys.eligibleVendors,
+        queryKey: ["farmer", "vendors"],
       });
+    },
+  });
+}
+
+export function useUpdateFarmerServiceArea() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: updateFarmerServiceArea,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: farmerKeys.profile });
+      void queryClient.invalidateQueries({ queryKey: ["farmer", "vendors"] });
     },
   });
 }

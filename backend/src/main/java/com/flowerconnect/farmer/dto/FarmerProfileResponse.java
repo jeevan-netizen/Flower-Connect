@@ -20,4 +20,7 @@ public class FarmerProfileResponse {
     private String phone;
     private String address;
     private String role;
+    private Long serviceLocationId;
+    private String serviceArea;
+    private String serviceCity;
 }

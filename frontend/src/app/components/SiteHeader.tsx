@@ -23,11 +23,11 @@ const FARMER_ROLE = "FARMER";
 const CUSTOMER_ROLE = "CUSTOMER";
 
 /**
- * Header link treatment on the ivory surface: 15px, weight 500, rose on hover,
+ * Header link treatment on the ivory surface: 14px, weight 500, rose on hover,
  * and the shared focus ring so keyboard focus is always visible.
  */
 const NAV_LINK =
-  "rounded-sm text-[15px] font-medium text-bolder-text transition-colors duration-micro ease-standard hover:text-bolder-rose-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bolder-rose focus-visible:ring-offset-2 focus-visible:ring-offset-bolder-bg";
+  "rounded-sm text-[14px] font-medium text-bolder-text transition-colors duration-micro ease-standard hover:text-bolder-rose-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bolder-rose focus-visible:ring-offset-2 focus-visible:ring-offset-bolder-bg";
 
 /**
  * The pill in the right-hand cluster. Signed out it is the way in; signed in it
@@ -38,23 +38,25 @@ const NAV_PILL =
   `inline-flex items-center rounded-pill border-[1.5px] border-transparent bg-bolder-rose-action px-6 py-[11px] text-[15px] font-medium text-white transition-colors duration-micro ease-standard hover:bg-bolder-rose-deep ${FOCUS_RING_DARK}`;
 
 /**
- * Three overlapping circles standing in for a rose head, sized by the design.
- * `fill-bolder-*` keeps the mark on the token palette, so it re-tints with the
- * theme rather than carrying its own hex.
+ * A five-petal rose head for the wordmark. `fill-bolder-*` keeps the mark on the
+ * token palette, so it re-tints with the theme rather than carrying its own hex.
  */
 function LogoMark() {
   return (
     <svg
-      width="30"
-      height="30"
-      viewBox="0 0 30 30"
+      width="29"
+      height="29"
+      viewBox="0 0 28 28"
       aria-hidden="true"
       focusable="false"
       className="shrink-0"
     >
-      <circle cx="11" cy="12" r="7" className="fill-bolder-rose-strong" />
-      <circle cx="19" cy="12" r="7" className="fill-bolder-rose" />
-      <circle cx="15" cy="19" r="7" className="fill-bolder-blush" />
+      <circle cx="14" cy="8" r="5.6" className="fill-bolder-rose-strong" opacity="0.92" />
+      <circle cx="20.2" cy="12.5" r="5.6" className="fill-bolder-rose" opacity="0.9" />
+      <circle cx="17.8" cy="19.6" r="5.6" className="fill-bolder-blush" opacity="0.95" />
+      <circle cx="10.2" cy="19.6" r="5.6" className="fill-bolder-rose" opacity="0.78" />
+      <circle cx="7.8" cy="12.5" r="5.6" className="fill-bolder-rose-strong" opacity="0.82" />
+      <circle cx="14" cy="14.2" r="3.1" className="fill-bolder-gold" />
     </svg>
   );
 }
@@ -189,7 +191,7 @@ export function SiteHeader() {
               >
                 Cart
                 {cart?.totalItems && (
-                  <span className="ml-1 inline-flex h-[1.5rem] min-w-[1.5rem] items-center justify-center rounded-full bg-bolder-rose-action px-[6px] text-[10px] font-bold text-white">
+                  <span className="ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-bolder-rose-action px-1 text-[10px] font-bold leading-none text-white">
                     {cart.totalItems}
                   </span>
                 )}
@@ -245,17 +247,17 @@ export function SiteHeader() {
   );
 
   return (
-    <header className="relative border-b border-bolder-line bg-bolder-bg text-bolder-text">
+    <header className="relative border-b border-bolder-line-soft bg-bolder-bg text-bolder-text">
         <nav
           aria-label="Main"
           className="mx-auto flex w-full max-w-landing items-center justify-between gap-4 px-5 py-4 sm:gap-6 sm:px-8 lg:px-14"
         >
         <Link
           to="/"
-          className={`flex items-center gap-3 rounded-sm ${FOCUS_RING_DARK}`}
+          className={`flex min-w-0 items-center gap-2 rounded-sm sm:gap-2.5 ${FOCUS_RING_DARK}`}
         >
           <LogoMark />
-          <span className="font-display text-[20px] sm:text-[24px] font-medium leading-none">
+          <span className="font-display text-[18px] font-bold leading-none tracking-[-0.01em] sm:text-[23px]">
             FlowerConnect
           </span>
         </Link>
@@ -271,7 +273,7 @@ export function SiteHeader() {
         <div className="flex items-center gap-2 sm:gap-4 lg:gap-6">
           <LocationMenu onOpen={() => setMenuOpen(false)} />
           {isWide ? (
-            renderLinks("flex items-center gap-6 lg:gap-9")
+            renderLinks("flex items-center gap-6")
           ) : (
             <button
               type="button"
@@ -291,7 +293,7 @@ export function SiteHeader() {
       {!isWide && menuOpen && (
         <div
           id={panelId}
-          className="absolute inset-x-0 top-full z-50 border-t border-bolder-line bg-bolder-bg px-5 pb-6 pt-4 shadow-glass sm:px-8"
+          className="absolute inset-x-0 top-full z-50 border-t border-bolder-line-soft bg-bolder-bg px-5 pb-6 pt-4 shadow-glass sm:px-8"
         >
           {renderLinks("flex flex-col items-start gap-5")}
         </div>

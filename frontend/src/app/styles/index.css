@@ -50,21 +50,25 @@
      * - `--color-rose-action` carries white text at roughly 8:1.
      * - `--color-gold` clears 4.1:1: it is an icon accent, not small text.
      */
-    --color-bg: #faf6ef;
-    --color-surface: #fffcf7;
-    --color-surface-muted: #f2eae0;
-    --color-text: #241f1c;
-    --color-text-muted: #6b5e57;
+    --color-bg: #faf8f5;
+    --color-surface: #fffdfa;
+    --color-surface-muted: #f4efe8;
+    --color-surface-card: #faf7f2;
+    --color-text: #1c1917;
+    --color-text-muted: #57534e;
     --color-placeholder: #75665d;
 
-    --color-line: #e3d7cb;
+    --color-line: #eae5dc;
+    --color-line-soft: #efece6;
+    --color-line-card: #eae5dc;
+    --color-line-pill: #e5e0d8;
     --color-line-strong: #cfbfb1;
     --color-line-control: #8f7b6c;
 
-    --color-rose: #b96b7b;
-    --color-rose-strong: #9c4c5f;
-    --color-rose-deep: #7d3547;
-    --color-rose-action: #8a3149;
+    --color-rose: #a66376;
+    --color-rose-strong: #882948;
+    --color-rose-deep: #701f3a;
+    --color-rose-action: #882948;
 
     --color-blush: #e9cdd2;
     --color-blush-light: #f4e3e5;
@@ -82,17 +86,17 @@
     --tile-leaf: #e7ede6;
     --tile-rose: #f4e3e5;
 
-    --glass-bg: rgba(255, 252, 247, 0.78);
-    --glass-bg-soft: rgba(255, 252, 247, 0.6);
-    --glass-border: rgba(143, 123, 108, 0.35);
-    --glass-border-soft: rgba(143, 123, 108, 0.22);
+    --glass-bg: rgba(255, 255, 255, 0.75);
+    --glass-bg-soft: rgba(255, 255, 255, 0.58);
+    --glass-border: rgba(255, 255, 255, 0.5);
+    --glass-border-soft: rgba(255, 255, 255, 0.34);
     /* Solid stand-ins, used only where `backdrop-filter` is unsupported. */
-    --glass-bg-fallback: #fffcf7;
-    --glass-bg-soft-fallback: #f9f3ea;
+    --glass-bg-fallback: #fffdfa;
+    --glass-bg-soft-fallback: #fbf8f3;
 
     /* Interaction tokens. */
-    --color-focus-ring: #8a3149;
-    --color-focus-ring-offset: #faf6ef;
+    --color-focus-ring: #882948;
+    --color-focus-ring-offset: #faf8f5;
     --color-overlay: rgba(36, 31, 28, 0.55);
 
     /* Status text / surface / border. Never share a value with `brand`. */
@@ -118,28 +122,28 @@
     --radius-card: 16px;
     --radius-chip: 10px;
     --radius-control: 10px;
-    --radius-glass-card: 16px;
+    --radius-glass-card: 12px;
 
-    --font-display: "Fraunces", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
-    --font-body: "DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-display: "Playfair Display", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+    --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
     --glow-rose: radial-gradient(
       circle,
-      rgba(185, 107, 123, 0.22) 0%,
-      rgba(185, 107, 123, 0.08) 45%,
-      rgba(250, 246, 239, 0) 72%
+      rgba(166, 99, 118, 0.2) 0%,
+      rgba(166, 99, 118, 0.07) 45%,
+      rgba(250, 248, 245, 0) 72%
     );
     --glow-leaf: radial-gradient(
       circle,
-      rgba(85, 112, 92, 0.16) 0%,
-      rgba(85, 112, 92, 0.07) 50%,
-      rgba(250, 246, 239, 0) 74%
+      rgba(85, 112, 92, 0.14) 0%,
+      rgba(85, 112, 92, 0.06) 50%,
+      rgba(250, 248, 245, 0) 74%
     );
 
-    --shadow-card: 0 1px 2px rgba(72, 52, 40, 0.04), 0 12px 28px rgba(72, 52, 40, 0.07);
-    --shadow-glass: 0 12px 32px rgba(72, 52, 40, 0.1);
-    --shadow-search: 0 18px 48px rgba(72, 52, 40, 0.14);
-    --shadow-button: 0 8px 20px rgba(138, 49, 73, 0.22);
+    --shadow-card: 0 1px 2px rgba(72, 52, 40, 0.03), 0 10px 26px rgba(72, 52, 40, 0.05);
+    --shadow-glass: 0 18px 48px rgba(72, 52, 40, 0.09), 0 2px 10px rgba(72, 52, 40, 0.04);
+    --shadow-search: 0 4px 20px rgba(0, 0, 0, 0.04);
+    --shadow-button: 0 8px 20px rgba(136, 41, 72, 0.2);
   }
 }
 
@@ -374,21 +378,6 @@
   background-image: var(--glow-leaf);
 }
 
-.fc-watermark {
-  position: absolute;
-  left: 20px;
-  top: 250px;
-  font-family: var(--font-display);
-  font-style: italic;
-  font-weight: 400;
-  font-size: 380px;
-  line-height: 1;
-  white-space: nowrap;
-  color: rgba(36, 31, 28, 0.045);
-  pointer-events: none;
-  user-select: none;
-}
-
 .fc-petal {
   position: absolute;
   border-radius: 9999px 9999px 9999px 0;
@@ -441,6 +430,61 @@
 }
 
 /*
+ * The bouquet is a photograph with a cream backdrop already close to the page
+ * canvas. The mask feathers its four edges into the page so the square asset
+ * never reads as a card; because the page itself shows through the feathered
+ * edge, the hero's warm background glow blends correctly underneath it.
+ */
+.fc-bouquet-image {
+  -webkit-mask-image:
+    linear-gradient(to right, transparent 0%, #000 10%, #000 90%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, #000 8%, #000 92%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to right, transparent 0%, #000 10%, #000 90%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, #000 8%, #000 92%, transparent 100%);
+  mask-composite: intersect;
+}
+
+/*
+ * The bouquet photograph's studio backdrop is relit to the canvas colour, so the
+ * page behind it has to be that colour too. The hero's decorative glow tints the
+ * page, which would leave the photograph a shade lighter than its surroundings.
+ * This wash paints plain canvas under the photograph and fades out roughly 110px
+ * beyond it. Its radii stop short of the element's own box so the gradient
+ * reaches zero internally - a gradient still opaque at the box edge would clip
+ * into a visible rectangle.
+ */
+.fc-bouquet-wash {
+  position: absolute;
+  inset: -30%;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 44% 44% at 50% 50%,
+    var(--color-bg) 0%,
+    var(--color-bg) 74%,
+    rgba(250, 248, 245, 0) 100%
+  );
+}
+
+.fc-bouquet-shadow {
+  position: absolute;
+  left: 16%;
+  right: -4%;
+  bottom: 0;
+  height: 22%;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at 60% 50%,
+    rgba(92, 70, 52, 0.2) 0%,
+    rgba(92, 70, 52, 0) 70%
+  );
+  filter: blur(22px);
+}
+
+/*
  * The only `backdrop-filter` in the app (the two floating hero cards): a
  * full-page blur would be repainted on every scroll frame. Browsers without
  * `backdrop-filter` get the solid stand-in instead of see-through text.
@@ -448,8 +492,8 @@
 .fc-glass {
   background-color: var(--glass-bg);
   border: 1px solid var(--glass-border);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 @supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {

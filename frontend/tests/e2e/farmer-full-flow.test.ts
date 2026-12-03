@@ -80,6 +80,7 @@ test.describe("Full Farmer & Passbook Demo Flow Verification", () => {
         password: "OtherFarmer123!",
         fullName: "Other Farmer",
         phone: otherFarmerPhone,
+        serviceLocationId: locationId,
       },
     });
     expect(regOtherFarmerRes.ok()).toBe(true);

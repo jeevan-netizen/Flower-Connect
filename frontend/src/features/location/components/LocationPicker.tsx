@@ -10,6 +10,7 @@ const ERROR_BORDER = "border-red-500";
 interface LocationPickerProps {
   /** City-grouped areas exactly as `GET /api/v1/locations` returns them. */
   cities: ServiceLocationGroup[] | undefined;
+  label?: string;
   /** The chosen area id as a string, or "" for nothing chosen. */
   value: string;
   error?: string;
@@ -39,6 +40,7 @@ const DEFAULT_HINT = "We use this area to find florists who deliver to you.";
  */
 export function LocationPicker({
   cities,
+  label = "Delivery location",
   value,
   error,
   hint = DEFAULT_HINT,
@@ -55,7 +57,7 @@ export function LocationPicker({
   return (
     <div>
       <label htmlFor={controlId} className="block text-sm font-medium text-slate-700">
-        Delivery location
+        {label}
       </label>
       <select
         id={controlId}

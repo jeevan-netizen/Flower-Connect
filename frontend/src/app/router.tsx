@@ -104,8 +104,8 @@ function Layout() {
           </AnimatedPage>
         </AnimatePresence>
       </main>
-      <footer className="border-t border-bolder-line bg-bolder-bg py-8">
-        <p className="mx-auto w-full max-w-landing px-5 text-center text-sm text-bolder-muted sm:px-8 lg:px-14">
+      <footer className="border-t border-bolder-line-soft bg-bolder-bg py-6">
+        <p className="mx-auto w-full max-w-landing px-5 text-center text-[13px] text-bolder-muted sm:px-8 lg:px-14">
           &copy; 2026 FlowerConnect
         </p>
       </footer>

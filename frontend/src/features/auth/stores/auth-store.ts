@@ -31,7 +31,7 @@ interface AuthState {
 
   login: (email: string, password: string) => Promise<void>;
   register: (fullName: string, email: string, phone: string | null, password: string) => Promise<void>;
-  registerFarmer: (fullName: string, email: string, phone: string | null, password: string, address?: string) => Promise<FarmerRegisterResponse>;
+  registerFarmer: (fullName: string, email: string, phone: string | null, password: string, serviceLocationId: number, address?: string) => Promise<FarmerRegisterResponse>;
   refresh: () => Promise<boolean>;
   loadCurrentUser: () => Promise<void>;
 }
@@ -103,11 +103,12 @@ export const useAuthStore = create<AuthState>()(
         email: string,
         phone: string | null,
         password: string,
+        serviceLocationId: number,
         address?: string,
       ) => {
         set({ isLoading: true, error: null });
         try {
-          const response = await registerFarmerApi({ email, password, fullName, phone, address });
+          const response = await registerFarmerApi({ email, password, fullName, phone, address, serviceLocationId });
           // Farmer registration returns the created profile, not tokens.
           // Navigate to login with the email prefilled for secure sign-in handoff.
           // The actual navigation is handled by the page component.

@@ -7,6 +7,9 @@ import type { FarmerProfile } from "@/features/farmer/types";
 import type { UseQueryResult } from "@tanstack/react-query";
 
 vi.mock("@/features/farmer/queries");
+vi.mock("@/features/location/queries", () => ({
+  useServiceLocations: () => ({ data: [], isPending: false }),
+}));
 
 const mockUseFarmerProfile = vi.mocked(farmerQueries.useFarmerProfile);
 
@@ -23,6 +26,9 @@ describe("FarmerProfilePage", () => {
       phone: "+919999999999",
       address: "12, Flower Market Road, Koramangala",
       role: "FARMER",
+      serviceLocationId: 1,
+      serviceArea: "Koramangala",
+      serviceCity: "Bengaluru",
     };
     mockUseFarmerProfile.mockReturnValue({
       data: profile,
@@ -47,6 +53,9 @@ describe("FarmerProfilePage", () => {
       phone: null,
       address: null,
       role: "FARMER",
+      serviceLocationId: null,
+      serviceArea: null,
+      serviceCity: null,
     };
     mockUseFarmerProfile.mockReturnValue({
       data: profile,

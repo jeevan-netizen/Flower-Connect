@@ -3,7 +3,6 @@ package com.flowerconnect.farmer.dto;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
@@ -30,6 +29,8 @@ public class FarmerDepositRequest {
     @Digits(integer = 8, fraction = 2, message = "Price per kg must have at most 2 decimal places")
     private BigDecimal pricePerKg;
 
-    @PastOrPresent(message = "Deposited at must not be in the future")
+    // The frontend converts its local datetime input to the backend's UTC
+    // LocalDateTime convention. FarmerDepositService validates against the
+    // injected UTC clock so validation and persistence use the same timezone.
     private LocalDateTime depositedAt;
 }

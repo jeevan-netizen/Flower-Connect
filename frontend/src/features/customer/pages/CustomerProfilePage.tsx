@@ -276,14 +276,15 @@ export function CustomerProfilePage() {
               title="Saved addresses"
               description="Addresses you can deliver to. The default address is used at checkout."
             />
-            <button
-              type="button"
-              onClick={onAddAddress}
-              disabled={mode !== "none"}
-              className={`inline-flex items-center rounded-md border border-transparent bg-bolder-rose px-4 py-2 text-sm font-medium text-white hover:bg-bolder-rose-strong focus:outline-none focus:ring-2 focus:ring-bolder-rose focus:ring-offset-2 disabled:opacity-60 ${PRESSABLE}`}
-            >
-              {mode === "add" ? "Adding…" : "Add address"}
-            </button>
+            {mode === "none" && (
+              <button
+                type="button"
+                onClick={onAddAddress}
+                className={`inline-flex items-center rounded-md border border-transparent bg-bolder-rose px-4 py-2 text-sm font-medium text-white hover:bg-bolder-rose-strong focus:outline-none focus:ring-2 focus:ring-bolder-rose focus:ring-offset-2 ${PRESSABLE}`}
+              >
+                Add address
+              </button>
+            )}
           </div>
 
           {addressSubmitError ? (
@@ -332,18 +333,19 @@ export function CustomerProfilePage() {
                 ))}
               </ul>
 
-              {mode === "add" && (
-                <AddressForm
-                  serviceLocations={serviceLocations}
-                  locationsPending={locationsPending}
-                  onSave={onSaveAddress}
-                  onCancel={onCancelAddress}
-                  submitError={addressSubmitError}
-                  isPending={createAddress.isPending}
-                  isFirstAddress={isFirstAddress}
-                />
-              )}
             </>
+          )}
+
+          {mode === "add" && (
+            <AddressForm
+              serviceLocations={serviceLocations}
+              locationsPending={locationsPending}
+              onSave={onSaveAddress}
+              onCancel={onCancelAddress}
+              submitError={addressSubmitError}
+              isPending={createAddress.isPending}
+              isFirstAddress={isFirstAddress}
+            />
           )}
         </div>
       </Card>

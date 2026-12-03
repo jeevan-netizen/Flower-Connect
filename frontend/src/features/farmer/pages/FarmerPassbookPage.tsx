@@ -6,7 +6,7 @@ import { FarmerErrorState } from "@/features/farmer/components/FarmerErrorState"
 import { CollectionForm } from "@/features/farmer/components/CollectionForm";
 import { formatMoney } from "@/features/vendor/format";
 import { formatLinkStatus, LINK_STATUS_TONES } from "@/features/farmer/types";
-import { formatDateTime } from "@/features/vendor/format";
+import { formatUtcDateTime } from "@/features/vendor/format";
 import { AnimatedList } from "@/motion/AnimatedList";
 
 /**
@@ -96,7 +96,7 @@ export function FarmerPassbookPage() {
               {passbook.entries.map((entry) => (
                 <tr key={entry.id} className="hover:bg-bolder-surface-muted">
                   <td className="px-3 py-2 text-bolder-text">
-                    {formatDateTime(entry.date)}
+                    {formatUtcDateTime(entry.date)}
                   </td>
                   <td className="px-3 py-2">
                     <div className="flex items-center gap-2">

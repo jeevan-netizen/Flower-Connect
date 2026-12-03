@@ -19,6 +19,7 @@ interface AuthState {
     email: string,
     phone: string | null,
     password: string,
+    serviceLocationId: number,
     address?: string,
   ) => Promise<{ id: number; email: string; fullName: string; role: string } | void>;
   refresh: () => Promise<boolean>;
@@ -36,6 +37,12 @@ const mockGetState = vi.hoisted(() => vi.fn());
 
 vi.mock("@/features/auth/stores/auth-store", () => ({
   useAuthStore: mockAuthStore,
+}));
+vi.mock("@/features/location/queries", () => ({
+  useServiceLocations: () => ({
+    data: [{ city: "Bengaluru", areas: [{ id: 1, area: "Koramangala", pincode: "560034", latitude: 12.9, longitude: 77.6 }] }],
+    isPending: false,
+  }),
 }));
 
 function setMockState(overrides: Partial<AuthState>) {
@@ -88,6 +95,7 @@ describe("FarmerRegisterPage", () => {
     expect(screen.getByLabelText(/email address/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/phone number/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/^address$/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/farmer service area/i)).toBeInTheDocument();
     expect(screen.getByLabelText("Password", { exact: true })).toBeInTheDocument();
     expect(screen.getByLabelText(/confirm password/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /create account/i })).toBeInTheDocument();
@@ -234,6 +242,7 @@ describe("FarmerRegisterPage", () => {
     await userEvent.type(screen.getByLabelText("Password", { exact: true }), "password123");
     await userEvent.type(screen.getByLabelText(/confirm password/i), "password123");
     await userEvent.type(screen.getByLabelText(/^address$/i), address255);
+    await userEvent.selectOptions(screen.getByLabelText(/farmer service area/i), "1");
 
     await submitForm();
 
@@ -243,6 +252,7 @@ describe("FarmerRegisterPage", () => {
         "test@test.com",
         null,
         "password123",
+        1,
         address255,
       );
     });
@@ -259,6 +269,7 @@ describe("FarmerRegisterPage", () => {
     await userEvent.type(screen.getByLabelText(/email address/i), "test@test.com");
     await userEvent.type(screen.getByLabelText("Password", { exact: true }), "password123");
     await userEvent.type(screen.getByLabelText(/confirm password/i), "password123");
+    await userEvent.selectOptions(screen.getByLabelText(/farmer service area/i), "1");
     await userEvent.type(screen.getByLabelText(/^address$/i), "A".repeat(256));
 
     await submitForm();
@@ -296,6 +307,7 @@ describe("FarmerRegisterPage", () => {
         "test@test.com",
         "+1234567890",
         "password123",
+        1,
         "123 Farm Road",
       );
     });
@@ -366,6 +378,7 @@ describe("FarmerRegisterPage", () => {
     await userEvent.type(screen.getByLabelText(/email address/i), "test@test.com");
     await userEvent.type(screen.getByLabelText("Password", { exact: true }), "password123");
     await userEvent.type(screen.getByLabelText(/confirm password/i), "password123");
+    await userEvent.selectOptions(screen.getByLabelText(/farmer service area/i), "1");
 
     await submitForm();
 

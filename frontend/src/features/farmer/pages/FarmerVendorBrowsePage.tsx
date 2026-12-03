@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { useEligibleVendors, useRequestLink } from "@/features/farmer/queries";
+import { useEligibleVendors, useFarmerProfile, useRequestLink } from "@/features/farmer/queries";
 import { FarmerErrorState } from "@/features/farmer/components/FarmerErrorState";
 import { Card, PageHeading } from "@/features/vendor/components/StatCard";
 import { AnimatedList } from "@/motion/AnimatedList";
+import { Link } from "react-router-dom";
 
 /**
  * Farmer's vendor discovery view: search approved vendors, see each one's link
@@ -11,12 +12,14 @@ import { AnimatedList } from "@/motion/AnimatedList";
  */
 export function FarmerVendorBrowsePage() {
   const [query, setQuery] = useState("");
+  const { data: profile, isPending: profilePending } = useFarmerProfile();
   const { data: vendors, isPending, error, refetch } = useEligibleVendors(
+    profile?.serviceLocationId ?? undefined,
     query || undefined,
   );
   const requestLink = useRequestLink();
 
-  if (isPending) {
+  if (profilePending || (profile?.serviceLocationId && isPending)) {
     return (
       <div className="rounded-lg border bolder-line bg-bolder-surface p-6 text-sm text-bolder-muted">
         Loading vendors…
@@ -34,8 +37,14 @@ export function FarmerVendorBrowsePage() {
     <div className="space-y-6">
       <PageHeading
         title="Find a florist"
-        description="Search approved vendors and request to join one."
+        description={`Search approved vendors in ${profile?.serviceArea ? `${profile.serviceArea}, ${profile.serviceCity}` : "your saved farmer service area"} and request to join one.`}
       />
+
+      {!profile?.serviceLocationId && (
+        <div className="rounded-lg border border-bolder-warning-border bg-bolder-warning-surface p-4 text-sm text-bolder-warning">
+          Set your farmer service area in your <Link className="font-semibold underline" to="/farmer/profile">profile</Link> to find vendors.
+        </div>
+      )}
 
       <Card title="Search">
         <div className="flex flex-col sm:flex-row gap-3 sm:items-end">
@@ -49,7 +58,7 @@ export function FarmerVendorBrowsePage() {
           />
           <button
             type="button"
-            disabled={requestLink.isPending}
+            disabled={requestLink.isPending || !profile?.serviceLocationId}
             onClick={() => refetch()}
             className="rounded-md border border-transparent bg-bolder-rose-action py-3 px-4 text-sm font-medium text-white hover:bg-bolder-rose-deep disabled:opacity-50 disabled:cursor-not-allowed ${PRESSABLE}"
           >
@@ -57,13 +66,15 @@ export function FarmerVendorBrowsePage() {
           </button>
         </div>
         <p className="mt-2 text-xs text-bolder-muted">
-          Only approved florists appear here. Sending a request creates a
+          Only approved florists serving your selected area appear here. Sending a request creates a
           "PENDING" link the vendor must accept.
         </p>
       </Card>
 
-      <Card title="Approved vendors">
-        {(vendors?.length ?? 0) === 0 ? (
+      <Card title="Approved vendors in your area">
+        {!profile?.serviceLocationId ? (
+          <p className="text-sm text-bolder-muted">Set your farmer service area in your profile to see local florists.</p>
+        ) : (vendors?.length ?? 0) === 0 ? (
           <p className="text-sm text-bolder-muted">
             No approved vendors match your search.
           </p>
