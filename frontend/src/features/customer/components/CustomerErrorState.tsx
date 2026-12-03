@@ -11,7 +11,7 @@ interface CustomerErrorStateProps {
    *
    * The backend answers 404 for a product or a florist that is unknown *and*
    * for one that is merely ineligible — inactive, sold out, unapproved, or
-   * outside the delivery radius — and it does not say which. The customer UI
+   * outside the shop's city — and it does not say which. The customer UI
    * therefore shows one message for all of them, because distinguishing them
    * would leak the state of a florist the customer is not entitled to know.
    */

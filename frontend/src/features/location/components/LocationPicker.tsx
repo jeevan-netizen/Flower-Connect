@@ -17,6 +17,9 @@ interface LocationPickerProps {
   /** Shown when there is no error. Defaults to the steady-state explanation. */
   hint?: string;
   disabled?: boolean;
+  controlId?: string;
+  /** Render one option per city, backed by that city's first configured service area. */
+  cityOnly?: boolean;
   onChange: (value: string) => void;
 }
 
@@ -45,13 +48,16 @@ export function LocationPicker({
   error,
   hint = DEFAULT_HINT,
   disabled = false,
+  controlId: suppliedControlId,
+  cityOnly = false,
   onChange,
 }: LocationPickerProps) {
   // Two ids, not one: the description element and the control must not share
   // an id, or `aria-describedby` resolves to the control itself and announces
   // nothing. (The vendor-registration picker shares one id for both; this
   // component gets it right from the start.)
-  const controlId = useId();
+  const generatedControlId = useId();
+  const controlId = suppliedControlId ?? generatedControlId;
   const messageId = useId();
 
   return (
@@ -61,16 +67,23 @@ export function LocationPicker({
       </label>
       <select
         id={controlId}
-        value={value}
+        value={cityOnly ? cityOptionValue(cities, value) : value}
         disabled={disabled}
         aria-invalid={error ? true : undefined}
         aria-describedby={messageId}
         onChange={(event) => onChange(event.target.value)}
         className={`${CONTROL_CLASS} ${error ? ERROR_BORDER : ""}`}
       >
-        <LocationOptions cities={cities} />
+        <LocationOptions cities={cities} cityOnly={cityOnly} />
       </select>
       <FieldMessage id={messageId} hint={hint} message={error} reserve />
     </div>
   );
+}
+
+function cityOptionValue(cities: ServiceLocationGroup[] | undefined, value: string): string {
+  if (!value || !cities) return value;
+  const id = Number(value);
+  const city = cities.find((group) => group.areas.some((area) => area.id === id));
+  return city?.areas.find((area) => typeof area.id === "number" && area.id > 0)?.id.toString() ?? "";
 }

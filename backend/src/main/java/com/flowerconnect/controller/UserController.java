@@ -1,6 +1,7 @@
 package com.flowerconnect.controller;
 
 import com.flowerconnect.domain.User;
+import com.flowerconnect.repository.ServiceLocationRepository;
 import com.flowerconnect.exception.BusinessException;
 import com.flowerconnect.mapper.UserMapper;
 import com.flowerconnect.repository.UserRepository;
@@ -38,13 +39,16 @@ public class UserController {
     private final UserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
     private final RefreshTokenService refreshTokenService;
+    private final ServiceLocationRepository serviceLocationRepository;
 
     public UserController(UserRepository userRepository, UserMapper userMapper,
-                          PasswordEncoder passwordEncoder, RefreshTokenService refreshTokenService) {
+                          PasswordEncoder passwordEncoder, RefreshTokenService refreshTokenService,
+                          ServiceLocationRepository serviceLocationRepository) {
         this.userRepository = userRepository;
         this.userMapper = userMapper;
         this.passwordEncoder = passwordEncoder;
         this.refreshTokenService = refreshTokenService;
+        this.serviceLocationRepository = serviceLocationRepository;
     }
 
     @GetMapping("/me")
@@ -63,7 +67,7 @@ public class UserController {
     }
 
     /**
-     * Update the current user's full name and phone. Email is not editable
+     * Update the current user's full name, phone or preferred delivery location. Email is not editable
      * through this endpoint (it is the account identity). Unknown JSON fields
      * are ignored (see {@link ProfileUpdateRequest}).
      */
@@ -94,6 +98,10 @@ public class UserController {
                 throw BusinessException.conflict("Phone number already in use");
             }
             user.setPhone(request.getPhone());
+        }
+        if (request.getPreferredServiceLocationId() != null) {
+            user.setPreferredServiceLocation(serviceLocationRepository.findById(request.getPreferredServiceLocationId())
+                    .orElseThrow(() -> BusinessException.badRequest("Unknown service location")));
         }
 
         User saved = userRepository.save(user);

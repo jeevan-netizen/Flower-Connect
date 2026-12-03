@@ -1,4 +1,5 @@
 import type { VendorProfile } from "@/features/vendor/types";
+import type { ServiceLocationGroup } from "@/features/location/types";
 
 /**
  * Vendor registration (plan task 1.7) — the vendor's entry point.
@@ -19,7 +20,7 @@ import type { VendorProfile } from "@/features/vendor/types";
  * Exactly the fields this page sends.
  *
  * `VendorRegisterRequest` also accepts the delivery-settings block
- * (`deliveryRadiusKm`, `minOrderAmount`, the fee fields, prep/slot/orders,
+ * (`minOrderAmount`, the fee fields, prep/slot/orders,
  * `acceptingOrders`) and the `hours` week. Every one of those is optional and
  * falls back to its schema default when omitted, so registration deliberately
  * does not send them: the vendor sets them once on `/vendor/settings` and
@@ -41,9 +42,9 @@ export interface VendorRegisterRequest {
   addressLine2: string | null;
   logoUrl: string | null;
   city: string;
-  area: string;
-  pincode: string;
-  serviceLocationId: number;
+  area: string | null;
+  pincode: string | null;
+  serviceLocationId: number | null;
 }
 
 /** Form-value shape; every field is a raw string as typed in the input. */
@@ -86,15 +87,20 @@ export const VENDOR_REGISTER_DEFAULTS: VendorRegisterFormValues = {
  *
  * `confirmPassword` is client-only and is dropped; blank optional text becomes
  * `null` so it is not sent as an empty string; the picker's string id becomes the
- * numeric `serviceLocationId` the backend's `@Positive Long` expects. The shop's
- * city, area and pincode are sent as the shop address; when that area is not yet a
- * seeded service location the backend persists it as a PENDING service-area proposal
- * for administrator review.
+ * numeric `serviceLocationId` the backend's `@Positive Long` expects when the city
+ * is already configured. A new city has no location id yet; the backend records it
+ * as pending and asks the admin for its city-centre details during approval.
  */
 export function buildVendorRegisterRequest(
   values: VendorRegisterFormValues,
+  locations?: ServiceLocationGroup[],
 ): VendorRegisterRequest {
   const text = (value: string) => (value.trim() === "" ? null : value.trim());
+  const selectedCity = locations?.find(
+    (group) => group.city.toLocaleLowerCase() === values.city.trim().toLocaleLowerCase(),
+  );
+  const selectedLocation = selectedCity?.areas.find((area) => area.id > 0);
+  const legacyLocationId = Number(values.serviceLocationId);
 
   return {
     email: values.email.trim(),
@@ -107,14 +113,14 @@ export function buildVendorRegisterRequest(
     addressLine2: text(values.addressLine2),
     logoUrl: text(values.logoUrl),
     city: values.city.trim(),
-    area: values.area.trim(),
-    pincode: values.pincode.trim(),
-    serviceLocationId: Number(values.serviceLocationId),
+    area: selectedLocation?.area ?? (locations ? null : text(values.area)),
+    pincode: selectedLocation?.pincode ?? (locations ? null : text(values.pincode)),
+    serviceLocationId: selectedLocation?.id ?? (locations ? null : Number.isFinite(legacyLocationId) && legacyLocationId > 0 ? legacyLocationId : null),
   };
 }
 
 /** What the page shows after a successful `POST /api/v1/vendors/register`. */
 export type VendorRegistrationResult = Pick<
   VendorProfile,
-  "businessName" | "status" | "city" | "area" | "pincode"
+  "businessName" | "status" | "city" | "requestedServiceCity"
 >;

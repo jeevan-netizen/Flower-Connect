@@ -31,12 +31,12 @@ public class VendorProfileResponse {
 
     private Long serviceLocationId;
     private String city;
+    private String requestedServiceCity;
     private String area;
     private String pincode;
     private BigDecimal latitude;
     private BigDecimal longitude;
 
-    private BigDecimal deliveryRadiusKm;
     private String logoUrl;
     private String status;
 

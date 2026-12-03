@@ -61,7 +61,6 @@ export interface DiscoveryVendor {
   city: string;
   area: string;
   pincode: string;
-  deliveryRadiusKm: number;
   minOrderAmount: number;
   baseDeliveryFee: number;
   perKmFee: number;
@@ -96,7 +95,6 @@ export interface Storefront {
   city: string;
   area: string;
   pincode: string;
-  deliveryRadiusKm: number;
   minOrderAmount: number;
   baseDeliveryFee: number;
   perKmFee: number;

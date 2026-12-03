@@ -270,16 +270,17 @@ class CheckoutServiceTest {
         assertThat(shop.getErrors()).contains("Vendor is not accepting orders");
     }
 
-    // --------------------------------------------------------------------- generateQuote - distance and radius
+    // --------------------------------------------------------------------- generateQuote - city eligibility
 
     @Test
-    void generateQuoteFlagsAddressOutsideRadius() {
-        // Address far from vendor (50km away, vendor radius is 10km)
+    void generateQuoteFlagsAddressOutsideCity() {
+        // An address in another city is not deliverable even if coordinates are close.
         AddressRepository.AddressWithLocation farAddress = mock(AddressRepository.AddressWithLocation.class);
         when(farAddress.getId()).thenReturn(5L);
         when(farAddress.getLatitude()).thenReturn(new BigDecimal("13.5000")); // ~60km north
         when(farAddress.getLongitude()).thenReturn(new BigDecimal("77.6245"));
-        when(farAddress.getServiceLocation()).thenReturn(serviceLocation);
+        when(farAddress.getServiceLocation()).thenReturn(ServiceLocation.builder()
+                .id(8L).city("Chikkaballpur").area("Market").pincode("561208").build());
 
         setupCommonMocks(vendor);
         when(addressRepository.findByIdAndUserIdWithLocation(5L, 10L)).thenReturn(Optional.of(farAddress));
@@ -288,18 +289,18 @@ class CheckoutServiceTest {
 
         assertThat(response.isHasErrors()).isTrue();
         CheckoutShopQuote shop = response.getShops().get(0);
-        assertThat(shop.isWithinRadius()).isFalse();
-        assertThat(shop.getErrors()).contains("Address is outside this vendor's delivery radius");
+        assertThat(shop.isWithinCity()).isFalse();
+        assertThat(shop.getErrors()).contains("Delivery address is outside this vendor's city");
     }
 
     @Test
-    void generateQuoteWithinRadius() {
+    void generateQuoteWithinCity() {
         setupCommonMocks(vendor);
 
         CheckoutQuoteResponse response = checkoutService.generateQuote("customer@test.com", sampleRequest());
 
         CheckoutShopQuote shop = response.getShops().get(0);
-        assertThat(shop.isWithinRadius()).isTrue();
+        assertThat(shop.isWithinCity()).isTrue();
         assertThat(shop.getDistanceKm()).isNotNull();
     }
 

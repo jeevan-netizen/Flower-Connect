@@ -37,7 +37,7 @@ import java.util.stream.Collectors;
  * Public vendor storefront (plan task 4.5).
  *
  * <p>Returns the vendor's public profile, operating hours, and active in-stock
- * products. Delivery-radius filtering is intentionally not applied: the customer
+ * products. Customer-location filtering is intentionally not applied: the customer
  * has already chosen this vendor. A non-existent, non-approved, or
  * non-accepting vendor returns {@code 404} without leaking its existence.
  */
@@ -144,7 +144,6 @@ public class StorefrontService {
                 .city(vendor.getServiceLocation().getCity())
                 .area(vendor.getServiceLocation().getArea())
                 .pincode(vendor.getServiceLocation().getPincode())
-                .deliveryRadiusKm(vendor.getDeliveryRadiusKm())
                 .minOrderAmount(vendor.getMinOrderAmount())
                 .baseDeliveryFee(vendor.getBaseDeliveryFee())
                 .perKmFee(vendor.getPerKmFee())

@@ -507,7 +507,7 @@ class CheckoutControllerTest {
                 .minOrderAmount(new BigDecimal("200.00"))
                 .total(new BigDecimal("643.00"))
                 .distanceKm(new BigDecimal("3.00"))
-                .withinRadius(true)
+                .withinCity(true)
                 .minOrderMet(true)
                 .slotAvailable(true)
                 .warnings(List.of())

@@ -21,10 +21,9 @@ function setup(profile: VendorProfile = makeVendorProfile()) {
 }
 
 async function waitForForm() {
-  // The inputs render immediately with empty defaults; they are only populated
-  // once the profile query resolves and re-seeds the form.
+  // Wait for profile-backed settings to render.
   await waitFor(() => {
-    expect(screen.getByLabelText(/delivery radius/i)).toHaveValue(5);
+    expect(screen.getByLabelText(/minimum order amount/i)).toHaveValue(300);
   });
 }
 
@@ -38,7 +37,7 @@ describe("VendorSettingsPage", () => {
     setup();
     await waitForForm();
 
-    expect(screen.getByLabelText(/delivery radius/i)).toHaveValue(5);
+    expect(screen.queryByLabelText(/delivery radius/i)).not.toBeInTheDocument();
     expect(screen.getByLabelText(/minimum order amount/i)).toHaveValue(300);
     expect(screen.getByLabelText(/base delivery fee/i)).toHaveValue(25);
     expect(screen.getByLabelText(/per km fee/i)).toHaveValue(5);
@@ -60,10 +59,6 @@ describe("VendorSettingsPage", () => {
     setup();
     await waitForForm();
 
-    const radius = screen.getByLabelText(/delivery radius/i);
-    await userEvent.clear(radius);
-    await userEvent.type(radius, "8.5");
-
     await userEvent.click(screen.getByRole("button", { name: /save delivery settings/i }));
 
     await waitFor(() => {
@@ -71,7 +66,7 @@ describe("VendorSettingsPage", () => {
     });
 
     const payload = mockUpdate.mock.calls[0][0] as VendorProfileUpdateRequest;
-    expect(payload.deliveryRadiusKm).toBe(8.5);
+    expect(payload).not.toHaveProperty("deliveryRadiusKm");
     // Business fields are resent untouched because this is one shared PUT.
     expect(payload.businessName).toBe("Petal & Stem");
     expect("hours" in payload).toBe(false);
@@ -103,17 +98,13 @@ describe("VendorSettingsPage", () => {
     expect((mockUpdate.mock.calls[0][0] as VendorProfileUpdateRequest).acceptingOrders).toBe(false);
   });
 
-  it("rejects a zero delivery radius before calling the API", async () => {
+  it("does not display or submit a delivery radius", async () => {
     setup();
     await waitForForm();
-
-    const radius = screen.getByLabelText(/delivery radius/i);
-    await userEvent.clear(radius);
-    await userEvent.type(radius, "0");
+    expect(screen.queryByLabelText(/delivery radius/i)).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /save delivery settings/i }));
-
-    expect(await screen.findByText(/delivery radius must be greater than 0/i)).toBeInTheDocument();
-    expect(mockUpdate).not.toHaveBeenCalled();
+    await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1));
+    expect(mockUpdate.mock.calls[0][0]).not.toHaveProperty("deliveryRadiusKm");
   });
 
   it("rejects a negative fee", async () => {

@@ -43,9 +43,8 @@ import java.util.stream.Collectors;
  *
  * <p>Applies the discovery/search eligibility policy: {@code ACTIVE} products,
  * available stock ({@code quantity - reservedQuantity > 0}), {@code APPROVED} and
- * order-accepting vendors, and delivery-radius filtering against the selected
- * service location. Results are filtered and sorted in Java before pagination so
- * radius eligibility is never distorted by a database-level page cut.
+ * order-accepting vendors in the selected city. Distance sorts results but does
+ * not limit city-wide delivery. Results are filtered and sorted before pagination.
  */
 @Slf4j
 @Service
@@ -95,28 +94,17 @@ public class SearchService {
         int safePage = Math.max(0, page != null ? page : 0);
         int safeSize = Math.min(Math.max(1, size != null ? size : DEFAULT_PAGE_SIZE), MAX_PAGE_SIZE);
 
-        BigDecimal maxRadius = vendorProfileRepository.findMaxDeliveryRadiusForApproved();
-        if (maxRadius == null) {
-            return emptyPage(safePage, safeSize);
-        }
+        List<VendorProfile> candidates = vendorProfileRepository.findApprovedAcceptingByCity(origin.getCity());
 
-        GeoService.BoundingBox box = geoService.computeBoundingBox(
-                origin.getLatitude(), origin.getLongitude(), maxRadius);
-
-        List<VendorProfile> candidates = vendorProfileRepository.findApprovedAcceptingInBoundingBox(
-                box.minLat(), box.maxLat(), box.minLng(), box.maxLng());
-
-        // Haversine refinement: keep vendors within their own delivery radius.
+        // Distance is retained for sorting and delivery fee estimates only.
         Set<Long> qualifyingVendorIds = new HashSet<>();
         Map<Long, BigDecimal> vendorDistance = new HashMap<>();
         for (VendorProfile vp : candidates) {
             BigDecimal distance = geoService.haversineKm(
                     origin.getLatitude(), origin.getLongitude(),
                     vp.getLatitude(), vp.getLongitude());
-            if (distance.compareTo(vp.getDeliveryRadiusKm()) <= 0) {
-                qualifyingVendorIds.add(vp.getId());
-                vendorDistance.put(vp.getId(), distance);
-            }
+            qualifyingVendorIds.add(vp.getId());
+            vendorDistance.put(vp.getId(), distance);
         }
 
         if (qualifyingVendorIds.isEmpty()) {

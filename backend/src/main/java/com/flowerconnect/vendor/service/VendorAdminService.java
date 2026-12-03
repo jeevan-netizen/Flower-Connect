@@ -5,6 +5,7 @@ import com.flowerconnect.domain.AuditLog;
 import com.flowerconnect.domain.User;
 import com.flowerconnect.domain.VendorHours;
 import com.flowerconnect.domain.VendorProfile;
+import com.flowerconnect.domain.ServiceLocation;
 import com.flowerconnect.exception.BusinessException;
 import com.flowerconnect.notification.event.VendorApproved;
 import com.flowerconnect.notification.event.VendorReinstated;
@@ -12,10 +13,12 @@ import com.flowerconnect.notification.event.VendorRejected;
 import com.flowerconnect.notification.event.VendorSuspended;
 import com.flowerconnect.repository.AuditLogRepository;
 import com.flowerconnect.repository.UserRepository;
+import com.flowerconnect.repository.ServiceLocationRepository;
 import com.flowerconnect.repository.VendorHoursRepository;
 import com.flowerconnect.repository.VendorProfileRepository;
 import com.flowerconnect.vendor.dto.VendorProfilePageResponse;
 import com.flowerconnect.vendor.dto.VendorProfileResponse;
+import com.flowerconnect.vendor.dto.NewCityApprovalRequest;
 import com.flowerconnect.vendor.mapper.VendorMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -61,6 +64,7 @@ public class VendorAdminService {
     private static final int MAX_PAGE_SIZE = 100;
 
     private final VendorProfileRepository vendorProfileRepository;
+    private final ServiceLocationRepository serviceLocationRepository;
     private final VendorHoursRepository vendorHoursRepository;
     private final UserRepository userRepository;
     private final AuditLogRepository auditLogRepository;
@@ -109,8 +113,43 @@ public class VendorAdminService {
      */
     @Transactional
     public VendorProfileResponse approve(String adminEmail, Long profileId) {
+        return approve(adminEmail, profileId, null);
+    }
+
+    @Transactional
+    public VendorProfileResponse approve(String adminEmail, Long profileId,
+                                         NewCityApprovalRequest newCityDetails) {
         VendorProfile profile = requireProfile(profileId);
         requireStatus(profile, VendorProfile.Status.PENDING_APPROVAL, "approve");
+
+        if (profile.getRequestedServiceCity() != null) {
+            String city = profile.getRequestedServiceCity();
+            ServiceLocation location = serviceLocationRepository
+                    .findByCityIgnoreCaseOrderByIdAsc(city).stream().findFirst().orElse(null);
+            if (location == null) {
+                if (newCityDetails == null) {
+                    throw BusinessException.badRequest(
+                            "City-centre pincode, coordinates, and timezone are required to approve this new city");
+                }
+                try {
+                    java.time.ZoneId.of(newCityDetails.getTimezone().trim());
+                } catch (java.time.DateTimeException ex) {
+                    throw BusinessException.badRequest("Timezone must be a valid IANA timezone");
+                }
+                location = serviceLocationRepository.saveAndFlush(ServiceLocation.builder()
+                        .city(city)
+                        .area("City Centre")
+                        .pincode(newCityDetails.getPincode().trim())
+                        .latitude(newCityDetails.getLatitude())
+                        .longitude(newCityDetails.getLongitude())
+                        .timezone(newCityDetails.getTimezone().trim())
+                        .build());
+            }
+            profile.setServiceLocation(location);
+            profile.setLatitude(location.getLatitude());
+            profile.setLongitude(location.getLongitude());
+            profile.setRequestedServiceCity(null);
+        }
 
         String prevStatus = profile.getStatus().name();
         profile.setStatus(VendorProfile.Status.APPROVED);

@@ -16,6 +16,7 @@ interface TextInputProps {
   multiline?: boolean;
   rows?: number;
   autoComplete?: string;
+  list?: string;
   registration: UseFormRegisterReturn;
 }
 
@@ -39,6 +40,7 @@ export function TextInput({
   multiline,
   rows = 4,
   autoComplete,
+  list,
   registration,
 }: TextInputProps) {
   const id = useId();
@@ -64,6 +66,7 @@ export function TextInput({
           id={id}
           type={type}
           autoComplete={autoComplete}
+          list={list}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
           className={`${CONTROL_CLASS} ${error ? ERROR_BORDER : ""}`}

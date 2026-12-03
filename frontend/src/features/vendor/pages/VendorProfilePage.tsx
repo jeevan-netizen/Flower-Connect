@@ -21,7 +21,7 @@ import {
   TextField,
 } from "@/features/vendor/components/FormFields";
 import { VendorErrorState } from "@/features/vendor/components/VendorErrorState";
-import { formatDecimal, formatRating, formatStatus } from "@/features/vendor/format";
+import { formatRating, formatStatus } from "@/features/vendor/format";
 import { useAuthStore } from "@/features/auth/stores/auth-store";
 import { useQueryClient } from "@tanstack/react-query";
 import { PRESSABLE } from "@/motion/pressable";
@@ -209,11 +209,7 @@ export function VendorProfilePage() {
         <dl className="mt-3">
           <ReadOnlyRow label="Approval status" value={formatStatus(profile.status)} />
           <ReadOnlyRow label="Owner email" value={profile.ownerEmail} />
-          <ReadOnlyRow label="Service location" value={`${profile.area}, ${profile.city} (${profile.pincode})`} />
-          <ReadOnlyRow
-            label="Coordinates"
-            value={`${formatDecimal(profile.latitude)}, ${formatDecimal(profile.longitude)} (area centroid)`}
-          />
+          <ReadOnlyRow label="Service city" value={profile.city} />
           <ReadOnlyRow label="Rating" value={formatRating(profile.avgRating, profile.reviewCount)} />
           <ReadOnlyRow label="Last updated" value={profile.updatedAt} />
         </dl>

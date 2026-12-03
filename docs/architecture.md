@@ -2,7 +2,7 @@
 
 ## 1. Purpose
 
-FlowerConnect is a **hyperlocal flower marketplace**. It connects local florists with customers for same-day or scheduled flower delivery within a tight geographic radius. The platform handles browsing, ordering, payments, and delivery coordination.
+FlowerConnect is a **hyperlocal flower marketplace**. It connects local florists with customers for same-day or scheduled flower delivery within the florist's city. A customer's selected service location identifies the city; distance is used for ordering and fee estimates, not to exclude an in-city destination. The platform handles browsing, ordering, payments, and delivery coordination.
 
 Current development phase: **Phase 14 (Production Readiness & Polish)** — authentication (Phase 1),
 service locations (Phase 2a), vendor registration/approval with the `audit_log` trail (Phase 2b/2c),

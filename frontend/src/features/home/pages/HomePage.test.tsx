@@ -1,44 +1,16 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { HomePage } from "./HomePage";
-import { useLocationStore } from "@/features/location/stores/location-store";
-import { makeServiceLocations } from "@/test/factories";
-import type { ServiceLocationGroup } from "@/features/location/types";
 
 /**
  * The hero transitions from a lazy 3D scene to a static inline illustration, so
  * these tests no longer drive a suspense state. What matters is the page's own
- * contract — the heading, copy, location picker, calls to action, feature row
+ * contract — the heading, copy, calls to action, feature row
  * and decoration — all of which render immediately and without any network
  * request for the artwork.
  */
-
-/**
- * The hero's location picker reads the shared locations query and the real
- * session store; the query is stubbed so the tests drive its three states
- * (loading, loaded, failed) deterministically. `isPending` and `isSuccess` are
- * controlled explicitly because the real query distinguishes a failed fetch
- * (no data, not pending) from a loading one — the error case is exactly where
- * the data is also absent.
- */
-const mockQueryState = vi.hoisted(() => ({
-  cities: undefined as ServiceLocationGroup[] | undefined,
-  isPending: true,
-  isSuccess: false,
-  error: null as Error | null,
-}));
-
-vi.mock("@/features/location/queries", () => ({
-  useServiceLocations: vi.fn(() => ({
-    data: mockQueryState.cities,
-    isPending: mockQueryState.isPending,
-    error: mockQueryState.error,
-    isSuccess: mockQueryState.isSuccess,
-    refetch: vi.fn(),
-  })),
-}));
 
 /** Reports where the hero's search sent the visitor, query string included. */
 function BrowseDestination() {
@@ -60,12 +32,6 @@ function renderHome() {
 
 describe("HomePage", () => {
   beforeEach(() => {
-    sessionStorage.clear();
-    useLocationStore.setState({ selected: null });
-    mockQueryState.cities = makeServiceLocations();
-    mockQueryState.isPending = false;
-    mockQueryState.isSuccess = true;
-    mockQueryState.error = null;
   });
 
   it("renders the heading, copy and calls to action with the static illustration", () => {
@@ -79,102 +45,20 @@ describe("HomePage", () => {
     expect(screen.getByTestId("botanical-hero")).toBeInTheDocument();
   });
 
-  it("gives the location field a real label rather than only a placeholder", () => {
+  it("renders the city-independent browse action", () => {
     renderHome();
-
-    // The hero's picker is a select over the seeded areas, not free text: a
-    // customer picks where they are rather than typing it (task 4.2).
-    const picker = screen.getByLabelText("Delivery location");
-    expect(picker.tagName).toBe("SELECT");
-    expect(
-      screen.getByRole("option", { name: "Indiranagar (560038)" }),
-    ).toHaveValue("3");
+    expect(screen.getByRole("button", { name: "Explore Flowers" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Delivery location")).not.toBeInTheDocument();
   });
 
-  it("stores the chosen area for the session when the visitor picks one", async () => {
-    const user = userEvent.setup();
-    renderHome();
-
-    await user.selectOptions(screen.getByLabelText("Delivery location"), "4");
-
-    // The coordinates come from the server's row, and the choice is persisted
-    // to sessionStorage — it survives navigation and a refresh in this tab.
-    expect(useLocationStore.getState().selected).toEqual({
-      id: 4,
-      city: "Bengaluru",
-      area: "Koramangala",
-      pincode: "560034",
-      latitude: 12.9352,
-      longitude: 77.6245,
-    });
-    const stored = JSON.parse(sessionStorage.getItem("fc-location") ?? "null");
-    expect(stored.state.selected.area).toBe("Koramangala");
-    // The select reflects the store, so the picker and the shell cannot
-    // disagree about where the visitor is.
-    expect(screen.getByLabelText("Delivery location")).toHaveValue("4");
-  });
-
-  it("navigates to the browse route with the session holding the selection", async () => {
-    const user = userEvent.setup();
-    renderHome();
-
-    await user.selectOptions(screen.getByLabelText("Delivery location"), "3");
-    await user.click(screen.getByRole("button", { name: "Explore Flowers" }));
-
-    // No query string: the session store is the single source, and a duplicate
-    // ?locationId= would be a second copy that can disagree with it.
-    expect(await screen.findByText("Browse destination")).toBeInTheDocument();
-    expect(useLocationStore.getState().selected?.id).toBe(3);
-  });
-
-  it("still navigates to the browse route with no area chosen", async () => {
+  it("navigates to browse to use the saved account city", async () => {
     const user = userEvent.setup();
     renderHome();
 
     await user.click(screen.getByRole("button", { name: "Explore Flowers" }));
 
     expect(await screen.findByText("Browse destination")).toBeInTheDocument();
-    expect(useLocationStore.getState().selected).toBeNull();
-  });
-
-  it("disables the picker and explains the state while the areas load", async () => {
-    mockQueryState.cities = undefined;
-    mockQueryState.isPending = true;
-    mockQueryState.isSuccess = false;
-    mockQueryState.error = null;
-    renderHome();
-
-    expect(screen.getByLabelText("Delivery location")).toBeDisabled();
-    expect(await screen.findByText(/loading delivery areas/i)).toBeInTheDocument();
-    // The rest of the hero is untouched by the location list's state.
-    expect(
-      screen.getByRole("heading", { name: /flowers, beautifully delivered/i, level: 1 }),
-    ).toBeInTheDocument();
-  });
-
-  it("explains a failed fetch and offers a retry without breaking navigation", async () => {
-    const user = userEvent.setup();
-    mockQueryState.cities = undefined;
-    mockQueryState.isPending = false;
-    mockQueryState.isSuccess = false;
-    mockQueryState.error = new Error("Boom");
-    renderHome();
-
-    expect(await screen.findByText(/could not load delivery areas/i)).toBeInTheDocument();
-    expect(screen.getByLabelText("Delivery location")).toBeDisabled();
-
-    // Navigation still works: a location-list failure must not take the hero
-    // with it.
-    await user.click(screen.getByRole("button", { name: "Explore Flowers" }));
-    expect(await screen.findByText("Browse destination")).toBeInTheDocument();
-  });
-
-  it("explains an empty region instead of offering an unusable picker", async () => {
-    mockQueryState.cities = [];
-    renderHome();
-
-    expect(await screen.findByText(/no delivery areas are available yet/i)).toBeInTheDocument();
-    expect(screen.getByLabelText("Delivery location")).toBeDisabled();
+    expect(screen.queryByLabelText("Delivery location")).not.toBeInTheDocument();
   });
 
   it("points the florist call to action at the existing vendor registration route", () => {
@@ -250,13 +134,6 @@ describe("HomePage", () => {
 
   it("gives every hero control a visible focus indicator", () => {
     renderHome();
-
-    // The picker's own outline is suppressed because the pill around it lights
-    // up instead — so the ring has to be asserted on the form, not on the
-    // control, or the suppression would be an invisible focus state.
-    const form = screen.getByRole("search");
-    expect(form.className).toContain("focus-within:ring-bolder-rose");
-    expect(screen.getByLabelText("Delivery location").className).toContain("outline-none");
 
     for (const control of [
       screen.getByRole("button", { name: "Explore Flowers" }),

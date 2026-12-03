@@ -114,7 +114,7 @@ describe("VendorStorefrontPage", () => {
   it("advises about the delivery area without blocking the shop", async () => {
     renderStorefront();
 
-    expect(await screen.findByText("Set your delivery area")).toBeInTheDocument();
+    expect(await screen.findByText("Your delivery city is not set")).toBeInTheDocument();
     // The shop itself is still shown: the advisory is not a gate.
     expect(screen.getByRole("heading", { name: "Petal & Stem", level: 1 })).toBeInTheDocument();
   });
@@ -125,7 +125,7 @@ describe("VendorStorefrontPage", () => {
     renderStorefront();
 
     await screen.findByRole("heading", { name: "Petal & Stem", level: 1 });
-    expect(screen.queryByText("Set your delivery area")).toBeNull();
+    expect(screen.queryByText("Your delivery city is not set")).toBeNull();
   });
 
   it("says a shop that is not available is not available", async () => {

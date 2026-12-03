@@ -6,7 +6,7 @@
  *   `AddCartItemRequest` / `UpdateCartItemRequest`
  *
  * Money values mirror the backend `BigDecimal` fields as `number` — the same
- * convention the vendor slice uses for `basePrice`, `deliveryRadiusKm` and
+ * convention the vendor slice uses for `basePrice` and
  * friends. The wire format stays a JSON number; arithmetic happens server-side
  * and this slice only formats for display.
  */

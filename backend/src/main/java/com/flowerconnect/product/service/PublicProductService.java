@@ -29,7 +29,7 @@ import java.util.Optional;
  *
  * <p>Requires a valid {@code locationId} and applies the discovery/search
  * eligibility policy: {@code ACTIVE} product, available stock, approved and
- * accepting vendor, and within the vendor's delivery radius. Unknown or
+ * accepting vendor in the selected city. Unknown or
  * ineligible products return a non-disclosing {@code 404}.
  */
 @Slf4j
@@ -78,10 +78,7 @@ public class PublicProductService {
             throw BusinessException.notFound("Product not found");
         }
 
-        BigDecimal distance = geoService.haversineKm(
-                origin.getLatitude(), origin.getLongitude(),
-                vendor.getLatitude(), vendor.getLongitude());
-        if (distance.compareTo(vendor.getDeliveryRadiusKm()) > 0) {
+        if (!origin.getCity().equalsIgnoreCase(vendor.getServiceLocation().getCity())) {
             throw BusinessException.notFound("Product not found");
         }
 
@@ -93,7 +90,7 @@ public class PublicProductService {
      *
      * <p>The same visibility policy as {@link #productDetail} applies: an
      * {@code ACTIVE} product, available stock, an approved and accepting vendor,
-     * and delivery within the vendor's radius. Unknown or ineligible products,
+     * and delivery in the vendor's city. Unknown or ineligible products,
      * and images that do not belong to the product, are all a non-disclosing
      * {@code 404}. A missing storage object (the row exists but the bytes do
      * not) is also a 404, never a 500 that reveals a storage path.
@@ -127,10 +124,7 @@ public class PublicProductService {
             throw BusinessException.notFound("Product not found");
         }
 
-        BigDecimal distance = geoService.haversineKm(
-                origin.getLatitude(), origin.getLongitude(),
-                vendor.getLatitude(), vendor.getLongitude());
-        if (distance.compareTo(vendor.getDeliveryRadiusKm()) > 0) {
+        if (!origin.getCity().equalsIgnoreCase(vendor.getServiceLocation().getCity())) {
             throw BusinessException.notFound("Product not found");
         }
 

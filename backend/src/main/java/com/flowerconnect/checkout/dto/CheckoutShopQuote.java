@@ -61,10 +61,8 @@ public class CheckoutShopQuote {
      */
     private BigDecimal distanceKm;
 
-    /**
-     * Whether the address is within the vendor's delivery radius.
-     */
-    private boolean withinRadius;
+    /** Whether the address is in the vendor's delivery city. */
+    private boolean withinCity;
 
     /**
      * Whether the shop meets the vendor's minimum order requirement.

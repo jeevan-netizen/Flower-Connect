@@ -50,7 +50,7 @@ public class CheckoutController {
                     "the customer can confirm updated totals before placing the order.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Quote generated"),
-            @ApiResponse(responseCode = "400", description = "Validation failed (empty cart, invalid address, missing slots, minimum order not met, address outside radius)"),
+            @ApiResponse(responseCode = "400", description = "Validation failed (empty cart, invalid address, missing slots, minimum order not met, address outside vendor city)"),
             @ApiResponse(responseCode = "401", description = "Not authenticated"),
             @ApiResponse(responseCode = "403", description = "Not a CUSTOMER account"),
             @ApiResponse(responseCode = "404", description = "Address not found"),
@@ -75,7 +75,7 @@ public class CheckoutController {
                     "the created orders with their details.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Order placed (or idempotent replay returned)"),
-            @ApiResponse(responseCode = "400", description = "Validation failed (empty cart, invalid address, missing slots, minimum order, missing quoteHash, address outside radius, invalid slot)"),
+            @ApiResponse(responseCode = "400", description = "Validation failed (empty cart, invalid address, missing slots, minimum order, missing quoteHash, address outside vendor city, invalid slot)"),
             @ApiResponse(responseCode = "401", description = "Not authenticated"),
             @ApiResponse(responseCode = "403", description = "Not a CUSTOMER account, or vendor not approved"),
             @ApiResponse(responseCode = "404", description = "Address not found, or product not found"),

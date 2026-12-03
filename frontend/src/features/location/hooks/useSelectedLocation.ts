@@ -1,7 +1,8 @@
 import { useEffect, useMemo } from "react";
 import { useLocationStore } from "@/features/location/stores/location-store";
-import { toServiceLocationOptions, type SelectedLocation } from "@/features/location/types";
+import { findSelectedLocation, toServiceLocationOptions, type SelectedLocation } from "@/features/location/types";
 import { useServiceLocations } from "@/features/location/queries";
+import { useAuthStore } from "@/features/auth/stores/auth-store";
 
 /**
  * The customer's chosen location, validated against the live service-area list.
@@ -20,9 +21,19 @@ import { useServiceLocations } from "@/features/location/queries";
  */
 export function useSelectedLocation(): SelectedLocation | null {
   const selected = useLocationStore((state) => state.selected);
+  const select = useLocationStore((state) => state.select);
   const clear = useLocationStore((state) => state.clear);
+  const user = useAuthStore((state) => state.user);
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const { data, isSuccess } = useServiceLocations();
   const options = useMemo(() => toServiceLocationOptions(data), [data]);
+
+  const savedSelection = useMemo(
+    () => isAuthenticated && user?.role === "CUSTOMER" && user.preferredServiceLocationId != null
+      ? findSelectedLocation(data, user.preferredServiceLocationId)
+      : null,
+    [data, isAuthenticated, user?.id, user?.role, user?.preferredServiceLocationId],
+  );
 
   const stale =
     isSuccess &&
@@ -30,10 +41,12 @@ export function useSelectedLocation(): SelectedLocation | null {
     !options.some((option) => option.id === String(selected.id));
 
   useEffect(() => {
-    if (stale) {
+    if (savedSelection) {
+      if (selected?.id !== savedSelection.id) select(savedSelection);
+    } else if (stale) {
       clear();
     }
-  }, [stale, clear]);
+  }, [savedSelection, selected?.id, stale, select, clear]);
 
-  return stale ? null : selected;
+  return savedSelection ?? (stale ? null : selected);
 }

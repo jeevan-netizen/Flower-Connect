@@ -29,8 +29,7 @@ public class LocationService {
 
     public List<ServiceLocationResponse> findAllHierarchical() {
         List<ServiceLocation> allLocations = repository.findAll(Sort.by("city", "area"));
-        ServiceLocationResponse response = mapper.toHierarchicalResponse(allLocations);
-        return response != null ? List.of(response) : List.of();
+        return mapper.toHierarchicalResponse(allLocations);
     }
 
     public PageResponse<ServiceLocationResponse> search(String pincode, String area, int page, int size) {

@@ -27,7 +27,6 @@ public class DiscoveryResponse {
     private String area;
     private String pincode;
 
-    private BigDecimal deliveryRadiusKm;
     private BigDecimal minOrderAmount;
     private BigDecimal baseDeliveryFee;
     private BigDecimal perKmFee;

@@ -27,6 +27,7 @@ export interface UserResponse {
   phone: string | null;
   role: string;
   createdAt: string;
+  preferredServiceLocationId?: number | null;
 }
 
 /**

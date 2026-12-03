@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import type { AuthResponse, UserResponse } from "@/features/auth/types";
 import type { FarmerRegisterResponse } from "@/features/farmer/types";
+import { useLocationStore } from "@/features/location/stores/location-store";
 import {
   fetchCurrentUser,
   login as loginApi,
@@ -60,6 +61,7 @@ export const useAuthStore = create<AuthState>()(
 
       logout: () => {
         void logoutApi().catch(() => {});
+        useLocationStore.getState().clear();
         set({
           accessToken: null,
           user: null,

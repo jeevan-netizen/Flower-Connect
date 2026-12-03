@@ -27,7 +27,6 @@ import { formatStatus } from "@/features/vendor/format";
  * Delivery settings (plan tasks 2.3 / 2.9).
  *
  * Every bound mirrors `VendorProfileUpdateRequest`:
- *   delivery_radius_km  > 0, 3 integer digits, 2 fraction digits
  *   money fields        >= 0, 8 integer digits, 2 fraction digits
  *   prep / slot minutes 1..1440, max orders per slot 1..10000
  *
@@ -36,12 +35,6 @@ import { formatStatus } from "@/features/vendor/format";
  * (D-4), and this page sends no latitude/longitude at all.
  */
 const settingsSchema = z.object({
-  deliveryRadiusKm: requiredDecimalField("Delivery radius", {
-    integerDigits: 3,
-    fractionDigits: 2,
-    min: 0,
-    minExclusive: true,
-  }),
   minOrderAmount: requiredDecimalField("Minimum order amount", {
     integerDigits: 8,
     fractionDigits: 2,
@@ -71,7 +64,6 @@ const settingsSchema = z.object({
 type SettingsFormValues = z.infer<typeof settingsSchema>;
 
 const SETTINGS_FIELDS = [
-  "deliveryRadiusKm",
   "minOrderAmount",
   "baseDeliveryFee",
   "perKmFee",
@@ -87,7 +79,6 @@ function isSettingsField(field: string): field is keyof SettingsFormValues {
 
 function toFormValues(profile: VendorProfile): SettingsFormValues {
   return {
-    deliveryRadiusKm: String(profile.deliveryRadiusKm),
     minOrderAmount: String(profile.minOrderAmount),
     baseDeliveryFee: String(profile.baseDeliveryFee),
     perKmFee: String(profile.perKmFee),
@@ -114,7 +105,6 @@ export function VendorSettingsPage() {
   } = useForm<SettingsFormValues>({
     resolver: zodResolver(settingsSchema),
     defaultValues: {
-      deliveryRadiusKm: "",
       minOrderAmount: "",
       baseDeliveryFee: "",
       perKmFee: "",
@@ -151,7 +141,6 @@ export function VendorSettingsPage() {
     try {
       await updateProfile.mutateAsync(
         buildProfileUpdateRequest(profile, {
-          deliveryRadiusKm: toNumber(values.deliveryRadiusKm),
           minOrderAmount: toNumber(values.minOrderAmount),
           baseDeliveryFee: toNumber(values.baseDeliveryFee),
           perKmFee: toNumber(values.perKmFee),
@@ -193,15 +182,6 @@ export function VendorSettingsPage() {
             }
           />
           <SuccessMessage message={success} />
-
-          <NumberField
-            label="Delivery radius (km)"
-            step="0.01"
-            min="0"
-            hint="How far from your area centroid you deliver. No delivery zones in v1."
-            error={errors.deliveryRadiusKm?.message}
-            registration={register("deliveryRadiusKm")}
-          />
 
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <NumberField

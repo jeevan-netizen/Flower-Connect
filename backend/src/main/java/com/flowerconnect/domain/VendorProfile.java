@@ -41,6 +41,9 @@ public class VendorProfile {
     @JoinColumn(name = "service_location_id", nullable = false)
     private ServiceLocation serviceLocation;
 
+    @Column(name = "requested_service_city", length = 128)
+    private String requestedServiceCity;
+
     @Column(name = "latitude", precision = 10, scale = 8, nullable = false)
     private BigDecimal latitude;
 

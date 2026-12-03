@@ -21,8 +21,8 @@ import {
  *
  * It shows the florists that deliver to the customer's chosen area, nearest
  * first. The list comes from `GET /api/v1/discover`, which the server has
- * already narrowed to approved, order-accepting florists within their delivery
- * radius — the page does not filter anything itself, because a filter the
+ * already narrowed to approved, order-accepting florists in the selected city
+ * — the page does not filter anything itself, because a filter the
  * browser applies could only ever be a guess at the server's rule.
  *
  * With no area chosen there is nothing to ask the server, so the page shows
@@ -57,7 +57,7 @@ export function BrowsePage() {
       <div className="space-y-8">
         <PageHeading
           title="Florists near you"
-          description={`Delivering to ${selected.area}, ${selected.pincode}`}
+          description={`Showing florists that deliver in ${selected.city}`}
         />
 
         <div className="flex flex-wrap items-center gap-4">

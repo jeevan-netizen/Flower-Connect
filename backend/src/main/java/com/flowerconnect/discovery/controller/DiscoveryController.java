@@ -30,7 +30,7 @@ public class DiscoveryController {
 
     @GetMapping
     @Operation(summary = "Discover eligible vendors",
-            description = "Returns approved vendors accepting orders within their delivery radius "
+            description = "Returns approved vendors accepting orders in the selected city "
                     + "of the given location, with distance and estimated delivery fee. Public "
                     + "endpoint; no authentication required. locationId is required.")
     @ApiResponses({

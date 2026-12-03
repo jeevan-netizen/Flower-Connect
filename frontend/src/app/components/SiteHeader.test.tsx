@@ -349,33 +349,10 @@ describe("SiteHeader navigation", () => {
     expect(WIDE_HEADER_QUERY).toBe("(min-width: 1280px)");
   });
 
-  it("keeps the delivery-location control in the shell on every viewport", async () => {
+  it("does not show a location selector in the header", () => {
     renderAt();
-
-    // The chosen area is the context the whole marketplace runs on, so the
-    // control lives in the top bar rather than behind the mobile menu.
-    expect(screen.getByRole("button", { name: /delivery location/i })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: /delivery location/i }));
-
-    expect(
-      screen.getByRole("button", { name: /delivery location/i }),
-    ).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("combobox")).toBeInTheDocument();
-  });
-
-  it("closes the mobile menu when the location panel opens", async () => {
-    narrowViewport();
-    renderAt();
-
-    await userEvent.click(screen.getByRole("button", { name: /open menu/i }));
-    await userEvent.click(screen.getByRole("button", { name: /delivery location/i }));
-
-    // Two full-width panels anchored to the same header would overlap, so
-    // opening one closes the other.
-    expect(screen.getByRole("button", { name: /open menu/i })).toHaveAttribute(
-      "aria-expanded",
-      "false",
-    );
+    expect(screen.queryByRole("button", { name: /delivery location|set location/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
   });
 
   it("shows the chosen area once one has been picked in this tab", async () => {

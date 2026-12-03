@@ -28,7 +28,7 @@ export function VendorCard({ vendor }: VendorCardProps) {
       <article className="flex h-full w-full flex-col">
         <h3 className="font-display text-xl text-bolder-text">{vendor.businessName}</h3>
         <p className="mt-1 text-sm text-bolder-muted">
-          {vendor.area}, {vendor.city} {vendor.pincode}
+          Delivers city-wide in {vendor.city}
         </p>
 
         {vendor.description && (

@@ -10,6 +10,7 @@ import {
   type VendorAdminAction,
   type VendorAdminMutation,
   type VendorListFilters,
+  type NewCityApprovalRequest,
 } from "@/features/admin/types";
 import {
   formatDateTime,
@@ -23,6 +24,7 @@ import { AdminErrorState } from "@/features/admin/components/AdminErrorState";
 import { AdminVendorStatusBadge } from "@/features/admin/components/AdminStatusBadge";
 import { Pagination } from "@/shared/components/Pagination";
 import { ReasonDialog } from "@/features/admin/components/ReasonDialog";
+import { ApproveNewCityDialog } from "@/features/admin/components/ApproveNewCityDialog";
 import { AnimatePresence } from "framer-motion";
 import { FadeIn } from "@/motion/FadeIn";
 import { FIELD_TRANSITION, FOCUS_RING, PRESSABLE } from "@/motion/pressable";
@@ -117,12 +119,32 @@ export function AdminVendorsPage() {
     // object literal below is checked against the reason-bearing union member.
     const variables: VendorAdminMutation = vendorActionRequiresReason(pending.action)
       ? { action: pending.action, profileId: pending.vendor.id, reason: reason ?? "" }
-      : { action: pending.action, profileId: pending.vendor.id };
+      : pending.action === "approve"
+        ? { action: "approve", profileId: pending.vendor.id }
+        : { action: "reinstate", profileId: pending.vendor.id };
 
     try {
       await runAction.mutateAsync(variables);
       setSuccess(
         `${VENDOR_ACTION_PAST_TENSE[pending.action]} ${pending.vendor.businessName}.`,
+      );
+      setPending(null);
+    } catch (mutationError) {
+      setActionError(toApiError(mutationError));
+    }
+  };
+
+  const confirmNewCityApproval = async (details: NewCityApprovalRequest) => {
+    if (!pending || pending.action !== "approve" || !pending.vendor.requestedServiceCity) return;
+    setActionError(null);
+    try {
+      await runAction.mutateAsync({
+        action: "approve",
+        profileId: pending.vendor.id,
+        newCityDetails: details,
+      });
+      setSuccess(
+        `Approved ${pending.vendor.businessName} and added ${pending.vendor.requestedServiceCity} to delivery cities.`,
       );
       setPending(null);
     } catch (mutationError) {
@@ -199,7 +221,7 @@ export function AdminVendorsPage() {
               <tr>
                 <th scope="col" className="py-2 pr-4 font-medium">Business</th>
                 <th scope="col" className="py-2 pr-4 font-medium">Owner</th>
-                <th scope="col" className="py-2 pr-4 font-medium">Service area</th>
+                <th scope="col" className="py-2 pr-4 font-medium">Delivery city</th>
                 <th scope="col" className="py-2 pr-4 font-medium">Status</th>
                 <th scope="col" className="py-2 pr-4 font-medium">Applied</th>
                 <th scope="col" className="py-2 font-medium">Actions</th>
@@ -217,7 +239,10 @@ export function AdminVendorsPage() {
                     </td>
                     <td className="py-3 pr-4 text-bolder-text">{vendor.ownerEmail}</td>
                     <td className="py-3 pr-4 text-bolder-text">
-                      {vendor.area}, {vendor.city} — {vendor.pincode}
+                      {vendor.city}
+                      {vendor.requestedServiceCity && (
+                        <p className="text-xs text-bolder-muted">New city — added on approval</p>
+                      )}
                     </td>
                     <td className="py-3 pr-4">
                       <AdminVendorStatusBadge status={vendor.status} />
@@ -268,17 +293,28 @@ export function AdminVendorsPage() {
           pending target cannot show two overlapping modals. */}
       <AnimatePresence mode="wait">
         {pending && (
-          <ReasonDialog
-            key={`${pending.vendor.id}-${pending.action}`}
-            heading={VENDOR_ACTION_HEADINGS[pending.action]}
-            description={`${pending.vendor.businessName} (${pending.vendor.ownerEmail}) is currently ${pending.vendor.status.replace(/_/g, " ").toLowerCase()}.`}
-            confirmLabel={VENDOR_ACTION_LABELS[pending.action]}
-            requiresReason={vendorActionRequiresReason(pending.action)}
-            isSubmitting={runAction.isPending}
-            error={actionError}
-            onConfirm={(reason) => void confirmAction(reason)}
-            onCancel={closeDialog}
-          />
+          pending.action === "approve" && pending.vendor.requestedServiceCity ? (
+            <ApproveNewCityDialog
+              key={`${pending.vendor.id}-${pending.action}`}
+              city={pending.vendor.requestedServiceCity}
+              isSubmitting={runAction.isPending}
+              error={actionError}
+              onConfirm={(details) => void confirmNewCityApproval(details)}
+              onCancel={closeDialog}
+            />
+          ) : (
+            <ReasonDialog
+              key={`${pending.vendor.id}-${pending.action}`}
+              heading={VENDOR_ACTION_HEADINGS[pending.action]}
+              description={`${pending.vendor.businessName} (${pending.vendor.ownerEmail}) is currently ${pending.vendor.status.replace(/_/g, " ").toLowerCase()}.`}
+              confirmLabel={VENDOR_ACTION_LABELS[pending.action]}
+              requiresReason={vendorActionRequiresReason(pending.action)}
+              isSubmitting={runAction.isPending}
+              error={actionError}
+              onConfirm={(reason) => void confirmAction(reason)}
+              onCancel={closeDialog}
+            />
+          )
         )}
       </AnimatePresence>
     </div>

@@ -8,7 +8,6 @@ import { AnimatedList } from "@/motion/AnimatedList";
 import { FadeIn } from "@/motion/FadeIn";
 import {
   countOpenDays,
-  formatDecimal,
   formatMoney,
   formatRating,
   formatTime,
@@ -48,7 +47,7 @@ export function VendorDashboardPage() {
     <div className="space-y-6">
       <PageHeading
         title={profile.businessName}
-        description={`${profile.city}, ${profile.area} — ${profile.pincode}`}
+        description={`Serving ${profile.city}`}
       />
 
       <AnimatedList className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -58,9 +57,9 @@ export function VendorDashboardPage() {
           hint={profile.status === "APPROVED" ? "Visible to customers" : "Not discoverable yet"}
         />
         <StatCard
-          label="Delivery radius"
-          value={formatDecimal(profile.deliveryRadiusKm, " km")}
-          hint="Area-centre based (D-4)"
+          label="Delivery coverage"
+          value={profile.city}
+          hint="All supported areas in your city"
         />
         <StatCard
           label="Preparation time"
@@ -81,7 +80,7 @@ export function VendorDashboardPage() {
             <ReadOnlyRow label="Base delivery fee" value={formatMoney(profile.baseDeliveryFee)} />
             <ReadOnlyRow label="Per km fee" value={formatMoney(profile.perKmFee)} />
             <ReadOnlyRow label="Free delivery above" value={formatMoney(profile.freeDeliveryAbove)} />
-            <ReadOnlyRow label="Delivery radius" value={formatDecimal(profile.deliveryRadiusKm, " km")} />
+            <ReadOnlyRow label="Delivery coverage" value={`All supported areas in ${profile.city}`} />
           </dl>
           <Link to="/vendor/settings" className={CARD_LINK_CLASS}>
             Edit delivery settings
@@ -109,7 +108,7 @@ export function VendorDashboardPage() {
           <dl>
             <ReadOnlyRow label="Business name" value={profile.businessName} />
             <ReadOnlyRow label="Owner email" value={profile.ownerEmail} />
-            <ReadOnlyRow label="Service location" value={`${profile.area}, ${profile.city}`} />
+            <ReadOnlyRow label="Service city" value={profile.city} />
             <ReadOnlyRow label="Rating" value={formatRating(profile.avgRating, profile.reviewCount)} />
           </dl>
           <Link to="/profile" className={CARD_LINK_CLASS}>

@@ -29,9 +29,10 @@ public interface VendorMapper {
      * profile, or one batched query for a page of profiles).
      */
     @Mapping(target = "ownerEmail", source = "profile.user.email")
-    @Mapping(target = "city", source = "profile.serviceLocation.city")
-    @Mapping(target = "area", source = "profile.serviceLocation.area")
-    @Mapping(target = "pincode", source = "profile.serviceLocation.pincode")
+    @Mapping(target = "city", expression = "java(profile.getRequestedServiceCity() != null ? profile.getRequestedServiceCity() : profile.getServiceLocation().getCity())")
+    @Mapping(target = "requestedServiceCity", source = "profile.requestedServiceCity")
+    @Mapping(target = "area", expression = "java(profile.getRequestedServiceCity() == null ? profile.getServiceLocation().getArea() : \"\")")
+    @Mapping(target = "pincode", expression = "java(profile.getRequestedServiceCity() == null ? profile.getServiceLocation().getPincode() : \"\")")
     @Mapping(target = "serviceLocationId", source = "profile.serviceLocation.id")
     @Mapping(target = "status", source = "profile.status")
     @Mapping(target = "hours", source = "hours")

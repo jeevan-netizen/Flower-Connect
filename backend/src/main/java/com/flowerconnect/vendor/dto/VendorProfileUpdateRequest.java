@@ -41,10 +41,6 @@ public class VendorProfileUpdateRequest {
     @Positive(message = "Service location must be a positive identifier")
     private Long serviceLocationId;
 
-    @DecimalMin(value = "0.0", inclusive = false, message = "Delivery radius must be greater than 0")
-    @Digits(integer = 3, fraction = 2, message = "Delivery radius must have at most 3 integer and 2 fraction digits")
-    private BigDecimal deliveryRadiusKm;
-
     @Size(max = 512, message = "Logo URL must not exceed 512 characters")
     private String logoUrl;
 

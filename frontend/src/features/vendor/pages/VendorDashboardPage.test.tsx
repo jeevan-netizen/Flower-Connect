@@ -41,10 +41,8 @@ describe("VendorDashboardPage", () => {
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: "Petal & Stem" })).toBeInTheDocument();
     });
-    // "Delivery radius" appears both as a stat card label and as a settings row,
-    // so the figures are asserted by value rather than by label.
-    expect(screen.getAllByText(/delivery radius/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText("5 km").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/delivery coverage/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/all supported areas in/i).length).toBeGreaterThan(0);
     expect(screen.getByText("30 min")).toBeInTheDocument();
     expect(screen.getByText("10 / slot")).toBeInTheDocument();
     expect(screen.getByText(/accepting orders/i)).toBeInTheDocument();

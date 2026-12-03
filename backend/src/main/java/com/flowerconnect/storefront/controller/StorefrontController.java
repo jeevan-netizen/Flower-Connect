@@ -35,7 +35,7 @@ public class StorefrontController {
     @GetMapping("/{id}/storefront")
     @Operation(summary = "Get a vendor's storefront",
             description = "Public. Returns the vendor's public profile, weekly hours and a "
-                    + "paginated product list. No delivery-radius filter is applied.")
+                    + "paginated product list. No customer-location filter is applied.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Storefront"),
             @ApiResponse(responseCode = "404", description = "Vendor not found, not approved, or not accepting orders")

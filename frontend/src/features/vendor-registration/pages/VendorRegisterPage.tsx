@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Controller, useForm } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { SlideUp } from "@/motion/SlideUp";
 import { useServiceLocations } from "@/features/location/queries";
@@ -15,11 +15,6 @@ import {
   VENDOR_REGISTER_DEFAULTS,
   type VendorRegistrationResult,
 } from "@/features/vendor-registration/types";
-import {
-  hasNoServiceLocations,
-  toServiceLocationOptions,
-} from "@/features/location/types";
-import { ServiceAreaPicker } from "@/features/vendor-registration/components/ServiceAreaPicker";
 import { TextInput } from "@/features/vendor-registration/components/TextInput";
 import { PasswordField } from "@/features/auth/components/PasswordField";
 import {
@@ -61,7 +56,6 @@ export function VendorRegisterPage() {
   const [submitError, setSubmitError] = useState<ApiErrorInfo | null>(null);
 
   const {
-    control,
     register,
     handleSubmit,
     setError,
@@ -71,25 +65,11 @@ export function VendorRegisterPage() {
     defaultValues: VENDOR_REGISTER_DEFAULTS,
   });
 
-  const options = toServiceLocationOptions(cities);
-  const noServiceAreas = !locationsPending && !locationsError && hasNoServiceLocations(options);
-  // The service area is a required field. Until the areas have loaded, after a failed
-  // fetch, or for an empty region, the field is rendered but disabled — so the vendor
-  // can see what registration requires instead of hitting an unexplained failure.
-  const pickerUnavailable = locationsPending || locationsError !== null || noServiceAreas;
-  const pickerHint = locationsPending
-    ? "Loading the available service areas..."
-    : locationsError
-      ? "Service areas are unavailable right now."
-      : noServiceAreas
-        ? "Nothing to choose from yet."
-        : undefined;
-
   const onSubmit = handleSubmit(async (values) => {
     setSubmitError(null);
 
     try {
-      const result = await registerVendor.mutateAsync(buildVendorRegisterRequest(values));
+      const result = await registerVendor.mutateAsync(buildVendorRegisterRequest(values, cities));
       setRegistered(result);
       setRegisteredEmail(values.email.trim());
     } catch (error) {
@@ -115,8 +95,14 @@ export function VendorRegisterPage() {
 
         <Card>
           <SuccessMessage
-            message={`Thanks — ${registered.businessName} has been registered for ${registered.area}, ${registered.city} (${registered.pincode}).`}
+            message={`Thanks — ${registered.businessName} has been registered in ${registered.city}.`}
           />
+          {registered.requestedServiceCity && (
+            <p className="rounded-md bg-bolder-blush-light p-4 text-sm text-bolder-rose-deep">
+              This is a new city. It will be added to delivery cities when your shop application
+              is approved.
+            </p>
+          )}
           <p className="mt-3 text-sm text-bolder-muted">
             Your profile is <span className="font-medium">{registered.status}</span> until an
             administrator approves it. Sign in now to follow your application in the vendor
@@ -151,7 +137,7 @@ export function VendorRegisterPage() {
     <SlideUp className="mx-auto max-w-2xl space-y-6">
       <PageHeading
         title="Register your flower shop"
-        description="Create a florist account and give us your shop's address and service area. An administrator approves every new shop before it can list products."
+        description="Create a florist account, add your shop address, and choose the city you serve. Your shop can deliver anywhere in that city. An administrator approves every new shop before it can list products."
       />
 
       <Card>
@@ -237,33 +223,23 @@ export function VendorRegisterPage() {
             <TextInput
               label="City"
               autoComplete="address-level2"
+              list="vendor-city-options"
+              hint="Choose a listed city or type a new one. A new city is added after your shop application is approved."
               error={errors.city?.message}
               registration={register("city")}
             />
-            <TextInput
-              label="Area / locality"
-              autoComplete="address-level1"
-              hint="Your shop's area, e.g. Indiranagar."
-              error={errors.area?.message}
-              registration={register("area")}
-            />
-            <TextInput
-              label="Pincode"
-              type="tel"
-              autoComplete="postal-code"
-              hint="6-digit pincode."
-              error={errors.pincode?.message}
-              registration={register("pincode")}
-            />
-
-            {locationsPending && <p className="text-sm text-bolder-muted">Loading service areas...</p>}
+            <datalist id="vendor-city-options">
+              {(cities ?? []).map((city) => (
+                <option key={city.city} value={city.city} />
+              ))}
+            </datalist>
 
             {locationsError && (
               <FadeIn
                 role="alert"
                 className="rounded-md bg-bolder-danger-surface p-3 text-sm text-bolder-danger"
               >
-                <p>Could not load the service areas.</p>
+                <p>Existing city suggestions could not be loaded. You can still type your city.</p>
                 <button
                   type="button"
                   onClick={() => void refetchLocations()}
@@ -274,30 +250,6 @@ export function VendorRegisterPage() {
               </FadeIn>
             )}
 
-            {noServiceAreas && (
-              <FadeIn
-                role="alert"
-                className="rounded-md bg-bolder-warning-surface p-3 text-sm text-bolder-warning"
-              >
-                No service areas are configured yet, so registration is unavailable. Please
-                contact FlowerConnect support.
-              </FadeIn>
-            )}
-
-            <Controller
-              control={control}
-              name="serviceLocationId"
-              render={({ field }) => (
-                <ServiceAreaPicker
-                  options={options}
-                  value={field.value}
-                  hint={pickerHint}
-                  disabled={pickerUnavailable || registerVendor.isPending}
-                  error={errors.serviceLocationId?.message}
-                  onChange={field.onChange}
-                />
-              )}
-            />
           </fieldset>
 
           <SubmitButton
@@ -306,18 +258,7 @@ export function VendorRegisterPage() {
             busyLabel="Submitting..."
           />
 
-          {/*
-            The button is not disabled when the areas are unavailable: `SubmitButton`
-            derives its label from the same flag, so blocking it would leave the form
-            reading "Submitting..." forever. Submitting instead fails the required
-            service-area rule, and the note below says why the field is missing.
-          */}
-          {pickerUnavailable && (
-            <p className="text-xs text-bolder-muted">
-              Registration needs the service area list, so it cannot be completed until the areas
-              load.
-            </p>
-          )}
+          {locationsPending && <p className="text-xs text-bolder-muted">Loading city suggestions…</p>}
         </form>
       </Card>
 
@@ -325,6 +266,7 @@ export function VendorRegisterPage() {
         Already registered?{" "}
         <Link
           to="/login"
+          state={{ from: "/vendor", floristEntry: true }}
           className="font-medium text-bolder-rose-action transition-colors duration-micro ease-standard hover:text-bolder-rose-strong"
         >
           Sign in

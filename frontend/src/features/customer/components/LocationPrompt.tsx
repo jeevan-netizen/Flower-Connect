@@ -1,6 +1,6 @@
 import { useId } from "react";
-import { useLocationSelection } from "@/features/location/hooks/useLocationSelection";
-import { LocationPicker } from "@/features/location/components/LocationPicker";
+import { Link } from "react-router-dom";
+import { useAuthStore } from "@/features/auth/stores/auth-store";
 import { Card } from "@/features/vendor/components/StatCard";
 import { FadeIn } from "@/motion/FadeIn";
 
@@ -11,28 +11,21 @@ interface LocationPromptProps {
 
 const DEFAULT_TITLE = "Choose your delivery area";
 const DEFAULT_DESCRIPTION =
-  "We use your area to show only florists who deliver to you. Pick one to continue.";
+  "Sign in and choose your delivery city in your profile to see shops that serve your area.";
 
 /**
  * The gate in front of every location-aware catalogue surface.
  *
- * The discovery, search and product-detail endpoints all require a
- * `locationId`: without one the server cannot compute a distance and cannot
- * say whether a florist delivers to the customer. Rather than showing a list
- * that might not be deliverable — and then failing the request — the page
- * shows this prompt and **no location-dependent request is made at all**; the
- * matching query stays disabled until an area is chosen.
- *
- * The picker is the same control the shell's location menu uses, over the same
- * session-scoped state, so there is one place a delivery area is chosen and
- * one copy of the choice.
+ * Location is account-owned and can only be changed in Profile. This prompt
+ * directs a customer there rather than offering a second city selector.
  */
 export function LocationPrompt({
   title = DEFAULT_TITLE,
   description = DEFAULT_DESCRIPTION,
 }: LocationPromptProps) {
-  const { cities, selected, selectById, isPending, error } = useLocationSelection();
+  const { isAuthenticated, user } = useAuthStore();
   const headingId = useId();
+  const hasCustomerProfile = isAuthenticated && user?.role === "CUSTOMER";
 
   return (
     <FadeIn>
@@ -48,22 +41,12 @@ export function LocationPrompt({
             {title}
           </h2>
           <p className="mt-1 text-sm text-bolder-muted">{description}</p>
-
-          <div className="mt-4 max-w-sm">
-            <LocationPicker
-              cities={cities}
-              value={selected ? String(selected.id) : ""}
-              disabled={isPending || error !== null}
-              hint={
-                error !== null
-                  ? "We could not load the delivery areas. Please try again."
-                  : isPending
-                    ? "Loading delivery areas..."
-                    : undefined
-              }
-              onChange={selectById}
-            />
-          </div>
+          <Link
+            to={hasCustomerProfile ? "/profile" : "/login"}
+            className="mt-4 inline-flex rounded-md bg-bolder-rose-action px-4 py-2 text-sm font-medium text-white hover:bg-bolder-rose-deep"
+          >
+            {hasCustomerProfile ? "Choose location in Profile" : "Sign in to choose your location"}
+          </Link>
         </div>
       </Card>
     </FadeIn>

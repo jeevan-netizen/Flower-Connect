@@ -43,7 +43,7 @@ public class PublicProductController {
     @Operation(summary = "Get a product's public detail",
             description = "Returns a product's public detail for a chosen delivery location. "
                     + "Public endpoint; no authentication required. Ineligible products (unknown, "
-                    + "inactive, sold out, unapproved vendor, outside radius) return a non-disclosing 404.")
+                    + "inactive, sold out, unapproved vendor, or a different city return a non-disclosing 404.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Product detail"),
             @ApiResponse(responseCode = "400", description = "locationId is required"),
@@ -62,7 +62,7 @@ public class PublicProductController {
             description = "Public. Returns the stored image bytes with the image's recorded MIME type. "
                     + "The same visibility policy as product detail applies: only images attached to "
                     + "products that are active, in stock, sold by an approved and accepting vendor, "
-                    + "and within that vendor's delivery radius of the given location are served. "
+                    + "and in the same city as the given location are served. "
                     + "A missing image or an ineligible product is a non-disclosing 404.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Image bytes"),

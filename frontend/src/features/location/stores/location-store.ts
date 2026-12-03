@@ -5,13 +5,10 @@ import { isSelectedLocation, type SelectedLocation } from "@/features/location/t
 /**
  * The `sessionStorage` key holding the chosen delivery location.
  *
- * `sessionStorage`, not `localStorage`, on purpose (D-34): the selection is
- * scoped to one browsing tab — it survives navigation and a page refresh inside
- * that tab, but a new tab or a new browser session starts with no location
- * chosen. A durable cross-session preference is a different product decision
- * ("remember my area between visits") that task 4.2 does not make, and the
- * contrast with the *auth* store's `localStorage` (known issue 022) is
- * deliberate: a location is not a credential.
+ * `sessionStorage` holds only the current tab's cache. For signed-in customers,
+ * the durable source is `users.preferred_service_location_id`; the hook restores
+ * that value from the profile. Keeping the copy tab-scoped means it is not a
+ * credential and does not outlive the account session.
  */
 export const LOCATION_STORAGE_KEY = "fc-location";
 

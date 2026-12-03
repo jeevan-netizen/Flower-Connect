@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuthStore } from "@/features/auth/stores/auth-store";
 import { updateCurrentUser } from "@/features/auth/api";
 import {
@@ -14,6 +14,8 @@ import {
 } from "@/features/customer/address/queries";
 import { useServiceLocations } from "@/features/location/queries";
 import { toServiceLocationOptions } from "@/features/location/types";
+import { useLocationSelection } from "@/features/location/hooks/useLocationSelection";
+import { LocationPicker } from "@/features/location/components/LocationPicker";
 import { toApiError } from "@/shared/lib/api-error";
 import { useQueryClient } from "@tanstack/react-query";
 import type { AddressResponse } from "@/features/checkout/types";
@@ -57,8 +59,10 @@ type FormMode = "none" | "add" | "edit";
 
 export function CustomerProfilePage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const { user, logout } = useAuthStore();
+  const locationSelection = useLocationSelection();
   const {
     data: locations,
     isPending: locationsPending,
@@ -84,6 +88,10 @@ export function CustomerProfilePage() {
   const [editingAddress, setEditingAddress] = useState<AddressResponse | null>(null);
   const [accountSuccess, setAccountSuccess] = useState<string | null>(null);
   const [accountSubmitError, setAccountSubmitError] = useState<unknown>(null);
+  const [preferredLocationId, setPreferredLocationId] = useState("");
+  const [locationSuccess, setLocationSuccess] = useState<string | null>(null);
+  const [locationSubmitError, setLocationSubmitError] = useState<unknown>(null);
+  const [locationSubmitting, setLocationSubmitting] = useState(false);
   const [addressSubmitError, setAddressSubmitError] = useState<unknown>(null);
 
   const isFirstAddress = addresses.length === 0;
@@ -161,8 +169,33 @@ export function CustomerProfilePage() {
   useEffect(() => {
     if (user) {
       resetAccount({ fullName: user.fullName, phone: user.phone ?? "" });
+      setPreferredLocationId(user.preferredServiceLocationId?.toString() ?? "");
     }
   }, [user, resetAccount]);
+
+  useEffect(() => {
+    if (searchParams.get("setupLocation") === "1") {
+      document.getElementById("preferred-delivery-location")?.focus();
+    }
+  }, [searchParams]);
+
+  const onSavePreferredLocation = async () => {
+    const id = Number(preferredLocationId);
+    if (!Number.isInteger(id) || id <= 0) return;
+    setLocationSuccess(null);
+    setLocationSubmitError(null);
+    setLocationSubmitting(true);
+    try {
+      const updated = await updateCurrentUser({ preferredServiceLocationId: id });
+      useAuthStore.setState({ user: updated });
+      locationSelection.selectById(String(id));
+      setLocationSuccess("Delivery location saved.");
+    } catch (error) {
+      setLocationSubmitError(error);
+    } finally {
+      setLocationSubmitting(false);
+    }
+  };
 
   const onSaveAccount = async (values: AccountFormValues) => {
     setAccountSuccess(null);
@@ -206,6 +239,37 @@ export function CustomerProfilePage() {
       />
 
       {/* -------------------------------- Account section -------------------------------- */}
+      <Card>
+        <div className="space-y-5">
+          <PageHeading
+            title="Preferred delivery location"
+            description="Choose an area in the city where you want to browse flowers. You can change this any time."
+          />
+          {locationSubmitError ? (
+            <CustomerErrorState error={locationSubmitError} notFoundTitle="Could not save your location" />
+          ) : null}
+          <SuccessMessage message={locationSuccess} />
+          <LocationPicker
+            cities={locations}
+            label="Delivery city"
+            value={preferredLocationId}
+            hint="Florists that deliver across your city will be shown."
+            disabled={locationsPending || locationsError !== null || serviceLocations.length === 0}
+            onChange={setPreferredLocationId}
+            controlId="preferred-delivery-location"
+            cityOnly
+          />
+          <button
+            type="button"
+            onClick={() => void onSavePreferredLocation()}
+            disabled={!preferredLocationId || locationSubmitting}
+            className={`rounded-md border border-transparent bg-bolder-rose-action px-4 py-2 text-sm font-medium text-white hover:bg-bolder-rose-deep disabled:cursor-not-allowed disabled:opacity-50 ${PRESSABLE}`}
+          >
+            {locationSubmitting ? "Saving..." : "Save delivery location"}
+          </button>
+        </div>
+      </Card>
+
       <Card>
         <div className="space-y-5">
           <PageHeading

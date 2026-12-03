@@ -48,6 +48,7 @@ export async function changePassword(data: ChangePasswordRequest): Promise<void>
 export interface ProfileUpdateRequest {
   fullName?: string;
   phone?: string | null;
+  preferredServiceLocationId?: number;
 }
 
 export async function updateCurrentUser(data: ProfileUpdateRequest): Promise<UserResponse> {

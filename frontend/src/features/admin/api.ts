@@ -14,6 +14,7 @@ import type {
   UserStatus,
   UserStatusUpdateRequest,
   VendorAdminReasonRequest,
+  NewCityApprovalRequest,
   VendorListFilters,
   VendorProfilePageResponse,
   MarkRefundRequest,
@@ -65,8 +66,13 @@ export async function fetchAdminVendors(
  * `POST /api/v1/admin/vendors/{id}/approve` — `PENDING_APPROVAL -> APPROVED`.
  * No request body: the reason field belongs only to reject and suspend.
  */
-export async function approveVendor(profileId: number): Promise<VendorProfile> {
-  const response = await api.post<VendorProfile>(`/admin/vendors/${profileId}/approve`);
+export async function approveVendor(
+  profileId: number,
+  payload?: NewCityApprovalRequest,
+): Promise<VendorProfile> {
+  const response = payload
+    ? await api.post<VendorProfile>(`/admin/vendors/${profileId}/approve`, payload)
+    : await api.post<VendorProfile>(`/admin/vendors/${profileId}/approve`);
   return response.data;
 }
 

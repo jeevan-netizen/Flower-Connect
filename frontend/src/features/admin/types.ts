@@ -53,6 +53,14 @@ export interface VendorAdminReasonRequest {
   reason: string;
 }
 
+/** City-centre details admins provide when approving a florist in a new city. */
+export interface NewCityApprovalRequest {
+  pincode: string;
+  latitude: number;
+  longitude: number;
+  timezone: string;
+}
+
 /**
  * The admin vendor actions the backend exposes, as four distinct routes rather
  * than one generic status update — see the `AdminVendorController` class comment.
@@ -111,7 +119,8 @@ export function vendorActionRequiresReason(action: VendorAdminAction): action is
  * backend — the compiler now refuses the call instead.
  */
 export type VendorAdminMutation =
-  | { action: "approve" | "reinstate"; profileId: number }
+  | { action: "approve"; profileId: number; newCityDetails?: NewCityApprovalRequest }
+  | { action: "reinstate"; profileId: number }
   | { action: ReasonedVendorAction; profileId: number; reason: string };
 
 /* -------------------------------------------------------------------------- */

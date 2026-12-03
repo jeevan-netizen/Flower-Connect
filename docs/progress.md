@@ -1,5 +1,34 @@
 # Progress
 
+## City-wide florist delivery and customer location preference (2026-12-03)
+
+Florist customer delivery eligibility is based on the city attached to the shop's
+service location. Discovery, product search, product detail and checkout enforce
+the city boundary; distance remains available for sorting and per-kilometre fee
+calculation. The florist radius setting and radius fields were removed from the
+vendor and customer-facing API shapes and shop settings UI. The old database
+column remains as an unused compatibility field for B2B/internal code.
+
+Customers have a saved preferred service location on their account. Customers
+without one are sent to Profile after sign-in or registration to choose a city.
+The customer profile selector shows city names only, while mapping each choice
+to a configured service-location reference internally. Location selection is
+managed in Profile only; the header, home hero,
+and browse prompts do not offer alternate-city pickers. Logout clears the tab's
+temporary selection, and a later sign-in restores the saved preference.
+Migration V45 adds Chikkaballapur and Hyderabad city-centre service-location
+anchors alongside the existing Bengaluru areas.
+
+Florist registration now asks for a city only; that city is the shop's full
+delivery coverage. Area/locality and pincode are no longer editable service
+fields, and customer-facing shop cards and florist profile summaries show the
+service city rather than the internal location anchor's area or pincode.
+
+Florists can type an unlisted city during registration. The application remains
+pending and is not discoverable until admin approval. Approving that application
+collects a city-centre pincode, coordinates, and timezone, creates the city
+service-location anchor, and links the florist to it in the same transaction.
+
 ## Landing bouquet photo replacement (2026-12-03)
 
 Replaced the low-resolution, edited 308x311 reference image with a clean

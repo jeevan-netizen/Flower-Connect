@@ -18,6 +18,8 @@ type LoginFormData = z.infer<typeof loginSchema>;
 
 /** Seeded role name for farmers (V35 migration). */
 const FARMER_ROLE = "FARMER";
+/** Seeded role name for florist accounts (D-11). */
+const FLORIST_ROLE = "FLORIST";
 
 /** The two inputs share one control treatment; only the type and id differ. */
 const CONTROL_CLASS = `mt-1 block w-full rounded-md border-bolder-line-control shadow-sm ${FIELD_TRANSITION} focus:border-bolder-rose focus:ring-bolder-rose sm:text-sm`;
@@ -34,10 +36,12 @@ export function LoginPage() {
   const locationState = location.state as {
     from?: string;
     farmerEntry?: boolean;
+    floristEntry?: boolean;
     registeredEmail?: string;
   } | null;
   const from = locationState?.from || "/";
   const farmerEntry = locationState?.farmerEntry === true;
+  const floristEntry = locationState?.floristEntry === true || from.startsWith("/vendor");
   const registeredEmail = locationState?.registeredEmail ?? "";
 
   const {
@@ -70,6 +74,22 @@ export function LoginPage() {
         });
         return;
       }
+      if (floristEntry && user?.role !== FLORIST_ROLE) {
+        const refusalMessage =
+          `Florist sign-in is for florist accounts. Your account is registered as ${user?.role}. Use the general login instead.`;
+        logout();
+        setError(refusalMessage);
+        navigate("/login", {
+          replace: true,
+          state: { from: "/", floristEntry: false },
+        });
+        return;
+      }
+      if (user?.role === "CUSTOMER" && user.preferredServiceLocationId == null) {
+        navigate("/profile?setupLocation=1", { replace: true });
+        setTimeout(() => setJustLoggedIn(false), 0);
+        return;
+      }
       navigate(from, { replace: true });
       // Defer the reset past this commit so RequireUnauth (mounted above this
       // page while LoginPage unmounts) does not race with the navigation. Once
@@ -83,8 +103,14 @@ export function LoginPage() {
     <div className="min-h-screen flex items-center justify-center bg-bolder-bg py-12 px-4 sm:px-6 lg:px-8">
       <SlideUp className="w-full max-w-md space-y-8">
         <div>
-          <h2 className="mt-6 text-3xl font-bold text-bolder-rose-strong">Welcome back</h2>
-          <p className="mt-2 text-sm text-bolder-muted">Sign in to your FlowerConnect account</p>
+          <h2 className="mt-6 text-3xl font-bold text-bolder-rose-strong">
+            {floristEntry ? "Florist sign in" : "Welcome back"}
+          </h2>
+          <p className="mt-2 text-sm text-bolder-muted">
+            {floristEntry
+              ? "Sign in to manage your flower shop and view your vendor dashboard."
+              : "Sign in to your FlowerConnect account"}
+          </p>
         </div>
 
         {error && (
@@ -145,7 +171,7 @@ export function LoginPage() {
             disabled={isLoading}
             className={`w-full rounded-md border border-transparent bg-bolder-rose-action py-2.5 px-4 text-sm font-medium text-white hover:bg-bolder-rose-deep focus:outline-none focus:ring-2 focus:ring-bolder-rose focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 ${PRESSABLE}`}
           >
-            {isLoading ? "Signing in..." : "Sign in"}
+            {isLoading ? "Signing in..." : floristEntry ? "Sign in to dashboard" : "Sign in"}
           </button>
         </form>
 

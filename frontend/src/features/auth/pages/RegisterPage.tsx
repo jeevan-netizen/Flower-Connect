@@ -50,9 +50,13 @@ export function RegisterPage() {
 
   const onSubmit = async (data: RegisterFormData) => {
     await registerUser(data.fullName, data.email, data.phone || null, data.password);
-    const { isAuthenticated } = useAuthStore.getState();
+    const { isAuthenticated, user } = useAuthStore.getState();
     if (isAuthenticated) {
-      navigate("/");
+      navigate(
+        user?.role === "CUSTOMER" && user.preferredServiceLocationId == null
+          ? "/profile?setupLocation=1"
+          : "/",
+      );
     }
   };
 

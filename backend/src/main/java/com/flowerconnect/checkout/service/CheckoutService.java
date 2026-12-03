@@ -555,14 +555,14 @@ private final CommissionRateService commissionRateService;
                 throw BusinessException.conflict("Vendor is not accepting orders");
             }
 
-            // Distance and radius check
+            // Distance affects delivery fees, while city determines eligibility.
             BigDecimal distanceKm = haversineKm(
                     vendor.getLatitude(), vendor.getLongitude(),
                     address.getLatitude(), address.getLongitude()
             ).setScale(SCALE_4, ROUNDING);
 
-            if (distanceKm.compareTo(vendor.getDeliveryRadiusKm()) > 0) {
-                throw BusinessException.badRequest("Address is outside this vendor's delivery radius");
+            if (!address.getServiceLocation().getCity().equalsIgnoreCase(vendor.getServiceLocation().getCity())) {
+                throw BusinessException.badRequest("Delivery address is outside this vendor's city");
             }
 
             // Subtotal calculation and stock reservation
@@ -944,16 +944,15 @@ private final CommissionRateService commissionRateService;
             errors.add("Vendor is not accepting orders");
         }
 
-        // ---- Distance and radius check ----
+        // ---- Distance-based fee and city eligibility ----
         BigDecimal distanceKm = haversineKm(
                 vendor.getLatitude(), vendor.getLongitude(),
                 address.getLatitude(), address.getLongitude()
         ).setScale(SCALE_4, ROUNDING);
 
-        boolean withinRadius = distanceKm.compareTo(vendor.getDeliveryRadiusKm()) <= 0;
-        if (!withinRadius) {
-            errors.add("Address is outside this vendor's delivery radius");
-        }
+        boolean withinCity = address.getServiceLocation().getCity()
+                .equalsIgnoreCase(vendor.getServiceLocation().getCity());
+        if (!withinCity) errors.add("Delivery address is outside this vendor's city");
 
         // ---- Build item quotes ----
         List<CheckoutItemQuote> itemQuotes = new ArrayList<>();
@@ -1015,7 +1014,7 @@ private final CommissionRateService commissionRateService;
                 .minOrderAmount(vendor.getMinOrderAmount())
                 .total(total)
                 .distanceKm(distanceKm.setScale(SCALE_2, ROUNDING))
-                .withinRadius(withinRadius)
+                .withinCity(withinCity)
                 .minOrderMet(minOrderMet)
                 .slotAvailable(slotAvailable)
                 .warnings(warnings.isEmpty() ? List.of() : warnings)

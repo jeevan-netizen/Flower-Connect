@@ -7,6 +7,7 @@ import org.mapstruct.Mapping;
 import org.mapstruct.factory.Mappers;
 
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -15,31 +16,8 @@ import java.util.stream.Collectors;
 
         ServiceLocationMapper INSTANCE = Mappers.getMapper(ServiceLocationMapper.class);
 
-        default ServiceLocationResponse toHierarchicalResponse(List<ServiceLocation> locations) {
-            if (locations.isEmpty()) {
-                return null;
-            }
-            String city = locations.get(0).getCity();
-            Map<String, List<ServiceLocation>> byArea = locations.stream()
-                    .collect(Collectors.groupingBy(ServiceLocation::getArea));
-
-            List<ServiceLocationResponse.AreaResponse> areas = byArea.entrySet().stream()
-                    .map(entry -> {
-                        ServiceLocation first = entry.getValue().get(0);
-                        return ServiceLocationResponse.AreaResponse.builder()
-                                .id(first.getId())
-                                .area(entry.getKey())
-                                .pincode(first.getPincode())
-                                .latitude(first.getLatitude())
-                                .longitude(first.getLongitude())
-                                .build();
-                    })
-                    .toList();
-
-            return ServiceLocationResponse.builder()
-                    .city(city)
-                    .areas(areas)
-                    .build();
+        default List<ServiceLocationResponse> toHierarchicalResponse(List<ServiceLocation> locations) {
+            return toFlatResponse(locations);
         }
 
         default List<ServiceLocationResponse> toFlatResponse(List<ServiceLocation> locations) {
@@ -47,12 +25,12 @@ import java.util.stream.Collectors;
                 return List.of();
             }
             Map<String, List<ServiceLocation>> byCity = locations.stream()
-                    .collect(Collectors.groupingBy(ServiceLocation::getCity));
+                    .collect(Collectors.groupingBy(ServiceLocation::getCity, LinkedHashMap::new, Collectors.toList()));
 
             return byCity.entrySet().stream()
                     .map(cityEntry -> {
                         Map<String, List<ServiceLocation>> byArea = cityEntry.getValue().stream()
-                                .collect(Collectors.groupingBy(ServiceLocation::getArea));
+                                .collect(Collectors.groupingBy(ServiceLocation::getArea, LinkedHashMap::new, Collectors.toList()));
 
                         List<ServiceLocationResponse.AreaResponse> areas = byArea.entrySet().stream()
                                 .map(areaEntry -> {

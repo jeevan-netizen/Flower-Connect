@@ -26,7 +26,7 @@ import java.math.BigDecimal;
  *
  * <p>{@code locationId} is required; missing or unknown values return
  * {@code 400 VALIDATION_FAILED}. Results are limited to active, in-stock
- * products from approved, accepting vendors within their delivery radius.
+ * products from approved, accepting vendors within the selected city.
  */
 @Validated
 @Tag(name = "Product search", description = "Public product search for a delivery location (no authentication)")
@@ -40,7 +40,7 @@ public class SearchController {
     @GetMapping
     @Operation(summary = "Search products",
             description = "Public. Returns active, in-stock products from approved, "
-                    + "accepting vendors within their delivery radius of the given location. "
+                    + "accepting vendors in the city of the given location. "
                     + "locationId is required.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Search results page"),

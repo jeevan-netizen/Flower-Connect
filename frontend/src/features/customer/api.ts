@@ -13,7 +13,7 @@ import type {
  *
  * Every endpoint here is `permitAll`: browsing is public, and the visibility
  * rules — active products, available stock, approved and accepting florists,
- * and the delivery radius — are enforced server-side per request. The client
+ * and city-wide delivery eligibility — are enforced server-side per request. The client
  * therefore never filters results itself; it asks and renders the answer.
  */
 
@@ -81,7 +81,7 @@ export async function fetchSearch(
 /**
  * `GET /api/v1/vendors/{id}/storefront` — a florist's public storefront.
  *
- * No `locationId`: the storefront is not radius-filtered, because the customer
+ * No `locationId`: the storefront is not location-filtered, because the customer
  * has already chosen this florist. An unknown, unapproved or non-accepting
  * florist is a 404, and the backend does not distinguish the three.
  */
@@ -103,7 +103,7 @@ export async function fetchStorefront(
  *
  * `locationId` is required, and every ineligibility — inactive, sold out, an
  * unapproved or non-accepting florist, or a florist outside its delivery
- * radius — is a 404 that does not say which. The client renders one message
+ * city — is a 404 that does not say which. The client renders one message
  * for all of them.
  */
 export async function fetchPublicProduct(

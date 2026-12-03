@@ -682,9 +682,9 @@ function ReviewStep({
                   Below the {shop.vendorName} minimum order of {formatMoney(shop.minOrderAmount)}.
                 </p>
               )}
-              {!shop.withinRadius && (
+              {!shop.withinCity && (
                 <p className="text-xs font-medium text-bolder-danger">
-                  Delivery address is outside {shop.vendorName}'s delivery radius.
+                  Delivery address is outside {shop.vendorName}'s city.
                 </p>
               )}
               {!shop.slotAvailable && (

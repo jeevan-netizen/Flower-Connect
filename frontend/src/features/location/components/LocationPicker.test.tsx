@@ -6,7 +6,7 @@ import { renderWithProviders } from "@/test/render";
 import { makeServiceLocations } from "@/test/factories";
 
 describe("LocationPicker", () => {
-  it("offers every seeded area grouped by city, with the id as the value", () => {
+  it("offers the supported areas grouped by city, with the id as the value", () => {
     renderWithProviders(
       <LocationPicker cities={makeServiceLocations()} value="" onChange={vi.fn()} />,
     );

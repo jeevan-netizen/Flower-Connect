@@ -44,6 +44,11 @@ public class User {
     @JoinColumn(name = "farmer_service_location_id")
     private ServiceLocation farmerServiceLocation;
 
+    /** Customer's preferred browsing and delivery city/area; null until selected. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "preferred_service_location_id")
+    private ServiceLocation preferredServiceLocation;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
     private Status status;

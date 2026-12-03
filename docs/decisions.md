@@ -3006,3 +3006,15 @@ Hard architectural constraints:
 - `DemoSeedActivationTest`: 4/4 pass (verifies exclusion in prod/test and activation in dev).
 - `DemoSeedRunnerUnitTest`: 3/3 pass (verifies image generation and skip on missing password).
 - `DemoSeedIntegrationTest`: 1/1 pass against real MySQL (verifies full dataset coverage, stock reconciliation, billing & settlement reconciliation, and zero row drift on re-run).
+
+## D-71: Florist delivery coverage is city-wide
+
+Florists serve every configured service area in the city of their shop's
+service location. Discovery, search, public product eligibility, checkout quote
+and order placement compare city names case-insensitively. Coordinates continue
+to support distance sorting and delivery-fee calculations; they do not set an
+eligibility radius. Customers save a preferred city through the profile's
+city-only selector and may update it only from Profile. The header, home hero, and browse prompts
+do not expose location selectors. The legacy radius column is retained for
+existing B2B/internal compatibility but is not shown or enforced for customer
+delivery.

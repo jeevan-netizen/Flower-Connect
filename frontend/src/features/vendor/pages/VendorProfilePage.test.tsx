@@ -81,7 +81,7 @@ describe("VendorProfilePage", () => {
     // Untouched fields are resent so the PUT cannot reset them to a default.
     expect(payload.addressLine1).toBe("12 MG Road");
     expect(payload.serviceLocationId).toBe(3);
-    expect(payload.deliveryRadiusKm).toBe(5);
+    expect(payload).not.toHaveProperty("deliveryRadiusKm");
     // The profile page does not own the hours sub-resource.
     expect("hours" in payload).toBe(false);
   });

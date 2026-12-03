@@ -74,4 +74,10 @@ public interface VendorProfileRepository
     List<VendorProfile> findApprovedAcceptingInBoundingBox(
             BigDecimal minLat, BigDecimal maxLat,
             BigDecimal minLng, BigDecimal maxLng);
+
+    /** Approved shops that serve a supported city, regardless of distance from its center. */
+    @Query("SELECT vp FROM VendorProfile vp JOIN FETCH vp.serviceLocation sl " +
+            "WHERE vp.status = 'APPROVED' AND vp.acceptingOrders = true " +
+            "AND LOWER(sl.city) = LOWER(:city)")
+    List<VendorProfile> findApprovedAcceptingByCity(@Param("city") String city);
 }

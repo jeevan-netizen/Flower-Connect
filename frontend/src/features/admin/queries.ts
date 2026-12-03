@@ -131,7 +131,7 @@ export function useVendorAdminAction() {
 
       switch (action) {
         case "approve":
-          return approveVendor(profileId);
+          return approveVendor(profileId, variables.newCityDetails);
         case "reinstate":
           return reinstateVendor(profileId);
         // `action` is narrowed to `ReasonedVendorAction` here by the switch, so

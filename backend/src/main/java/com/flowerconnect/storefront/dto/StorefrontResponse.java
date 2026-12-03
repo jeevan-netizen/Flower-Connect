@@ -12,7 +12,7 @@ import lombok.Setter;
  * Public vendor storefront response.
  *
  * <p>Excludes internal fields (owner email, commission rate, status, audit
- * fields). Products are the vendor's active, in-stock catalogue; delivery-radius
+ * fields). Products are the vendor's active, in-stock catalogue; customer-city
  * filtering is not applied because the customer has already chosen this vendor.
  */
 @Getter
@@ -28,7 +28,6 @@ public class StorefrontResponse {
     private String city;
     private String area;
     private String pincode;
-    private BigDecimal deliveryRadiusKm;
     private BigDecimal minOrderAmount;
     private BigDecimal baseDeliveryFee;
     private BigDecimal perKmFee;

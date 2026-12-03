@@ -58,9 +58,8 @@ function readPriceBounds(priceMin: string, priceMax: string): PriceBounds {
  * The filter state lives in an in-memory store, and is **not** written to the
  * URL: the same choice the vendor catalog and the two admin listings make, so
  * there is one place a filter is read from and no second copy in the address
- * bar that could disagree with what is on screen. The delivery location is not
- * part of the filter state either — it is read from the session store, which
- * is its single source (D-34).
+ * bar that could disagree with what is on screen. The delivery location is
+ * account-owned and read from the authenticated customer's profile.
  *
  * The store rather than this component, because the app shell keys its route
  * transition by the pathname: opening a product remounts the page, and a

@@ -16,6 +16,8 @@ public interface ServiceLocationRepository extends JpaRepository<ServiceLocation
     @Query("SELECT sl FROM ServiceLocation sl WHERE sl.city = :city")
     List<ServiceLocation> findByCity(String city);
 
+    List<ServiceLocation> findByCityIgnoreCaseOrderByIdAsc(String city);
+
     @Query("SELECT sl FROM ServiceLocation sl WHERE sl.pincode = :pincode")
     Optional<ServiceLocation> findByPincode(String pincode);
 

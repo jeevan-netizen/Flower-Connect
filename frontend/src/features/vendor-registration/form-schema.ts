@@ -46,23 +46,11 @@ export const vendorRegisterSchema = z
     addressLine2: optionalTextField("Address line 2", 255),
     logoUrl: logoUrlField,
     city: requiredTextField("City", 128),
-    area: requiredTextField("Area / locality", 128),
-    pincode: z
-      .string()
-      .trim()
-      .min(1, "Pincode is required")
-      .refine(
-        (value) => /^[0-9]{6}$/.test(value),
-        "Pincode must be a 6-digit number",
-      ),
-    // Kept as the raw combobox string and converted by
-    // `buildVendorRegisterRequest`, consistent with the string-typed form state
-    // the vendor area uses (docs/decisions.md, D-15). The value must resolve to an
-    // existing `service_locations.id` — the backend enforces the foreign key.
-    serviceLocationId: z
-      .string()
-      .trim()
-      .min(1, "Select the service area your shop operates in"),
+    // Location anchors are derived from configured cities and hidden from the
+    // form; a new city has no anchor until admin approval.
+    area: z.string(),
+    pincode: z.string(),
+    serviceLocationId: z.string(),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "Passwords do not match",

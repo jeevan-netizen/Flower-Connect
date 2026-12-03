@@ -12,7 +12,7 @@ import java.util.List;
  * vendor profile in one transaction, with the profile in
  * {@code PENDING_APPROVAL}.
  *
- * <p>Fields that the schema declares {@code NOT NULL DEFAULT ...} (radius, fees,
+ * <p>Fields that the schema declares {@code NOT NULL DEFAULT ...} (fees,
  * prep time, slot length, orders per slot, accept-orders) are optional here and
  * fall back to the schema default when omitted. Fields the schema declares
  * {@code NOT NULL} with no default are required.
@@ -61,22 +61,15 @@ public class VendorRegisterRequest {
     @Size(max = 128, message = "City must not exceed 128 characters")
     private String city;
 
-    @NotBlank(message = "Area is required")
     @Size(max = 128, message = "Area must not exceed 128 characters")
     private String area;
 
-    @NotBlank(message = "Pincode is required")
     @Size(max = 10, message = "Pincode must not exceed 10 characters")
     @Pattern(regexp = "^[0-9]{6}$", message = "Pincode must be a 6-digit number")
     private String pincode;
 
-    @NotNull(message = "Service location is required")
     @Positive(message = "Service location must be a positive identifier")
     private Long serviceLocationId;
-
-    @DecimalMin(value = "0.0", inclusive = false, message = "Delivery radius must be greater than 0")
-    @Digits(integer = 3, fraction = 2, message = "Delivery radius must have at most 3 integer and 2 fraction digits")
-    private BigDecimal deliveryRadiusKm;
 
     @Size(max = 512, message = "Logo URL must not exceed 512 characters")
     private String logoUrl;

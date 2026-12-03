@@ -12,5 +12,6 @@ public interface UserMapper {
     UserMapper INSTANCE = Mappers.getMapper(UserMapper.class);
 
     @Mapping(target = "role", source = "user.role.name")
+    @Mapping(target = "preferredServiceLocationId", source = "user.preferredServiceLocation.id")
     UserResponse toResponse(User user);
 }

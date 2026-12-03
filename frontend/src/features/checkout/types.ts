@@ -129,7 +129,7 @@ export interface CheckoutShopQuote {
   minOrderAmount: number;
   total: number;
   distanceKm: number;
-  withinRadius: boolean;
+  withinCity: boolean;
   minOrderMet: boolean;
   slotAvailable: boolean;
   warnings: string[];

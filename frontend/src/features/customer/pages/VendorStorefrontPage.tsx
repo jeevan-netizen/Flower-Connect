@@ -50,7 +50,6 @@ export function VendorStorefrontPage() {
   const validVendorId = Number.isFinite(numericVendorId) && numericVendorId > 0;
   const [page, setPage] = useState(0);
   const [reviewPage, setReviewPage] = useState(0);
-
   const selected = useSelectedLocation();
 
   // Where a standalone product page offers to return to. A malformed
@@ -140,7 +139,7 @@ export function VendorStorefrontPage() {
             {shop.businessName}
           </h1>
           <p className="mt-2 text-sm text-bolder-muted">
-            {shop.area}, {shop.city} {shop.pincode}
+            Delivers city-wide in {shop.city}
           </p>
 
           {shop.description && (
@@ -206,16 +205,16 @@ export function VendorStorefrontPage() {
                 role="status"
                 className="rounded-card border border-bolder-line bg-bolder-leaf-surface p-4 text-sm text-bolder-leaf-dark"
               >
-                <p className="font-medium">Set your delivery area</p>
+                <p className="font-medium">Your delivery city is not set</p>
                 <p className="mt-1">
-                  Choose the area you want flowers delivered to, and we can confirm this
-                  shop delivers to you.
+                  Sign in and set your delivery city in Profile to confirm this shop
+                  delivers to you.
                 </p>
                 <Link
-                  to="/browse"
+                  to="/profile?setupLocation=1"
                   className={`mt-3 inline-flex items-center font-medium text-bolder-leaf-dark underline underline-offset-2 hover:text-bolder-text ${FOCUS_RING}`}
                 >
-                  Choose an area
+                  Set your delivery city
                 </Link>
               </FadeIn>
             )}

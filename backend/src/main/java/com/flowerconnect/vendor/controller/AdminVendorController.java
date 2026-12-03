@@ -2,6 +2,7 @@ package com.flowerconnect.vendor.controller;
 
 import com.flowerconnect.domain.VendorProfile;
 import com.flowerconnect.vendor.dto.VendorAdminReasonRequest;
+import com.flowerconnect.vendor.dto.NewCityApprovalRequest;
 import com.flowerconnect.vendor.dto.VendorProfilePageResponse;
 import com.flowerconnect.vendor.dto.VendorProfileResponse;
 import com.flowerconnect.vendor.service.VendorAdminService;
@@ -75,8 +76,10 @@ public class AdminVendorController {
     })
     public ResponseEntity<VendorProfileResponse> approve(
             Authentication authentication,
-            @PathVariable @Positive(message = "Vendor profile id must be positive") Long id) {
-        return ResponseEntity.ok(vendorAdminService.approve(authentication.getName(), id));
+            @PathVariable @Positive(message = "Vendor profile id must be positive") Long id,
+            @RequestBody(required = false) @Valid NewCityApprovalRequest newCityDetails) {
+        return ResponseEntity.ok(vendorAdminService.approve(
+                authentication.getName(), id, newCityDetails));
     }
 
     @PostMapping("/{id}/reject")

@@ -2,7 +2,6 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useAuthStore } from "@/features/auth/stores/auth-store";
 import { useCart } from "@/features/cart/queries";
-import { LocationMenu } from "@/features/location/components/LocationMenu";
 import { NotificationBell } from "@/features/notification/components/NotificationBell";
 import { FOCUS_RING_DARK, PRESSABLE } from "@/motion/pressable";
 import { useMediaQuery, WIDE_HEADER_QUERY } from "@/app/hooks/useMediaQuery";
@@ -262,16 +261,7 @@ export function SiteHeader() {
           </span>
         </Link>
 
-        {/*
-          The location control sits in the top bar on every viewport, not inside
-          the disclosure panel: the chosen area is the context the whole
-          marketplace runs in, so it must be one click away from every page
-          rather than buried behind the mobile menu. Its own dropdown panel is
-          coordinated with the navigation panel — opening one closes the other,
-          because both are anchored full-width to this header.
-        */}
         <div className="flex items-center gap-2 sm:gap-4 lg:gap-6">
-          <LocationMenu onOpen={() => setMenuOpen(false)} />
           {isWide ? (
             renderLinks("flex items-center gap-6")
           ) : (

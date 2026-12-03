@@ -28,15 +28,8 @@ import java.util.Optional;
 /**
  * Service for vendor geo-discovery (plan task 4.3).
  *
- * <p>Uses a bounding-box prefilter on the indexed {@code latitude}/{@code longitude}
- * columns followed by an exact Haversine distance check against each vendor's
- * {@code delivery_radius_km}. The final result is sorted by distance ascending
- * with a deterministic tie-breaker (vendor id).
- *
- * <p>The bounding box is derived from the maximum delivery radius among all
- * approved vendors, so it never excludes a vendor that could be within range.
- * Longitude wraparound and polar edge cases are handled by the Haversine
- * refinement; the bounding box is only a candidate prefilter.
+ * <p>Delivery eligibility is city-wide. Haversine distance is used only for
+ * sorting and fee estimates, never to exclude an in-city shop.
  */
 @Slf4j
 @Service
@@ -52,8 +45,8 @@ public class DiscoveryService {
     private final GeoService geoService;
 
     /**
-     * Returns approved, accepting vendors within their delivery radius of the
-     * given service location, paginated and sorted by distance.
+     * Returns approved, accepting vendors in the selected location's city,
+     * paginated and sorted by distance.
      *
      * @param locationId the service location to search from (required)
      * @param page       zero-based page number (default 0)
@@ -73,23 +66,12 @@ public class DiscoveryService {
         BigDecimal originLat = origin.getLatitude();
         BigDecimal originLng = origin.getLongitude();
 
-        BigDecimal maxRadius = vendorProfileRepository.findMaxDeliveryRadiusForApproved();
-        if (maxRadius == null) {
-            return emptyPage(safePage, safeSize);
-        }
-
-        GeoService.BoundingBox box = geoService.computeBoundingBox(originLat, originLng, maxRadius);
-
-        List<VendorProfile> candidates = vendorProfileRepository.findApprovedAcceptingInBoundingBox(
-                box.minLat(), box.maxLat(), box.minLng(), box.maxLng());
+        List<VendorProfile> candidates = vendorProfileRepository.findApprovedAcceptingByCity(origin.getCity());
 
         List<DiscoveryResponse> results = new ArrayList<>();
         for (VendorProfile vp : candidates) {
             BigDecimal distance = geoService.haversineKm(originLat, originLng, vp.getLatitude(), vp.getLongitude());
-            BigDecimal radius = vp.getDeliveryRadiusKm();
-            if (distance.compareTo(radius) <= 0) {
-                results.add(mapToResponse(vp, distance, originLat, originLng));
-            }
+            results.add(mapToResponse(vp, distance, originLat, originLng));
         }
 
         results.sort((a, b) -> {
@@ -147,7 +129,6 @@ public class DiscoveryService {
                 .city(vp.getServiceLocation().getCity())
                 .area(vp.getServiceLocation().getArea())
                 .pincode(vp.getServiceLocation().getPincode())
-                .deliveryRadiusKm(vp.getDeliveryRadiusKm())
                 .minOrderAmount(vp.getMinOrderAmount())
                 .baseDeliveryFee(vp.getBaseDeliveryFee())
                 .perKmFee(vp.getPerKmFee())

@@ -24,4 +24,7 @@ public class ProfileUpdateRequest {
 
     @jakarta.validation.constraints.Pattern(regexp = "^\\+?[0-9]{7,15}$", message = "Phone must be a valid phone number")
     private String phone;
+
+    @jakarta.validation.constraints.Positive(message = "Preferred service location must be a positive identifier")
+    private Long preferredServiceLocationId;
 }

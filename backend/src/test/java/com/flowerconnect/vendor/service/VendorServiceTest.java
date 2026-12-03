@@ -492,7 +492,6 @@ class VendorServiceTest {
                 .businessName("Test Blossoms")
                 .addressLine1("12 Test Street")
                 .serviceLocationId(serviceLocationId == null ? 7L : serviceLocationId)
-                .deliveryRadiusKm(radius)
                 .minOrderAmount(minOrder)
                 .baseDeliveryFee(baseFee)
                 .perKmFee(perKm)

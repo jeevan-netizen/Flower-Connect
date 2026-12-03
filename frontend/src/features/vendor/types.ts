@@ -79,7 +79,6 @@ export interface VendorProfileEditableFields {
   addressLine1: string;
   addressLine2: string | null;
   serviceLocationId: number;
-  deliveryRadiusKm: number;
   logoUrl: string | null;
   minOrderAmount: number;
   baseDeliveryFee: number;
@@ -95,6 +94,7 @@ export interface VendorProfile extends VendorProfileEditableFields {
   id: number;
   ownerEmail: string;
   city: string;
+  requestedServiceCity?: string | null;
   area: string;
   pincode: string;
   latitude: number;
@@ -131,7 +131,6 @@ export function buildProfileUpdateRequest(
     addressLine1: merged.addressLine1,
     addressLine2: merged.addressLine2,
     serviceLocationId: merged.serviceLocationId,
-    deliveryRadiusKm: merged.deliveryRadiusKm,
     logoUrl: merged.logoUrl,
     minOrderAmount: merged.minOrderAmount,
     baseDeliveryFee: merged.baseDeliveryFee,

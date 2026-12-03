@@ -51,7 +51,6 @@ const payload: VendorProfileUpdateRequest = {
   addressLine1: "12 MG Road",
   addressLine2: null,
   serviceLocationId: 3,
-  deliveryRadiusKm: 5,
   logoUrl: null,
   minOrderAmount: 0,
   baseDeliveryFee: 0,
