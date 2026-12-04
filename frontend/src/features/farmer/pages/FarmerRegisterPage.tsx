@@ -8,7 +8,7 @@ import { FadeIn } from "@/motion/FadeIn";
 import { FieldMessage } from "@/motion/FieldMessage";
 import { SlideUp } from "@/motion/SlideUp";
 import { FIELD_TRANSITION, PRESSABLE } from "@/motion/pressable";
-import { useServiceLocations } from "@/features/location/queries";
+import { APPROVED_CITY_REFRESH_INTERVAL_MS, useServiceLocations } from "@/features/location/queries";
 import { LocationPicker } from "@/features/location/components/LocationPicker";
 
 const farmerRegisterSchema = z
@@ -42,7 +42,9 @@ const CONTROL_CLASS = `mt-1 block w-full rounded-md border-bolder-line-control s
 export function FarmerRegisterPage() {
   const navigate = useNavigate();
   const { registerFarmer, isLoading, error } = useAuthStore();
-  const { data: locations, isPending: locationsPending } = useServiceLocations();
+  const { data: locations, isPending: locationsPending } = useServiceLocations({
+    refetchInterval: APPROVED_CITY_REFRESH_INTERVAL_MS,
+  });
 
   const {
     register,
@@ -151,9 +153,10 @@ export function FarmerRegisterPage() {
               <LocationPicker
                 label="Farmer service area"
                 cities={locations}
+                cityOnly
                 value={watch("serviceLocationId") ? String(watch("serviceLocationId")) : ""}
                 error={errors.serviceLocationId?.message}
-                hint="This area determines which florists you can request to join. You can change it later in your profile."
+                hint="This city determines which florists you can request to join. You can change it later in your profile."
                 disabled={locationsPending || isLoading}
                 onChange={(value) => setValue("serviceLocationId", Number(value), { shouldValidate: true })}
               />

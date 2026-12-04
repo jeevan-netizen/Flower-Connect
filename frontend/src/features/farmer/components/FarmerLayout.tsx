@@ -45,7 +45,7 @@ export function FarmerLayout() {
         <aside className="md:w-60 md:shrink-0">
           <div className="rounded-card border border-bolder-line bg-bolder-surface p-4 shadow-card">
             <p className="font-display text-xl text-bolder-text">FlowerConnect</p>
-            <p className="mt-1 text-xs text-bolder-muted">Farmer area</p>
+            <p className="mt-1 text-xs text-bolder-muted">Farmer city</p>
           </div>
 
           <nav className="mt-4 rounded-card border border-bolder-line bg-bolder-surface p-2 shadow-card" aria-label="Farmer">

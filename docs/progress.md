@@ -1,5 +1,18 @@
 # Progress
 
+## Farmer approved-city service selection (2026-12-04)
+
+Farmer registration and profile now offer one option per configured city, using
+only rows returned by the public service-locations endpoint. Pending city
+proposals stay out of the list; approving a new-city florist application creates
+the service-location row, invalidates the admin cache, and the farmer selector
+refreshes periodically so the approved city appears without a reload.
+
+Farmer vendor discovery and link requests compare the selected city's name
+rather than the underlying service-location row id. This lets a farmer selected
+against one city anchor discover and request to join florists registered against
+any other anchor in that same city.
+
 ## City-wide florist delivery and customer location preference (2026-12-03)
 
 Florist customer delivery eligibility is based on the city attached to the shop's

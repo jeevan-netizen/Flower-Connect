@@ -18,9 +18,12 @@ export const serviceLocationKeys = {
   list: ["locations", "list"] as const,
 };
 
-export function useServiceLocations() {
+export const APPROVED_CITY_REFRESH_INTERVAL_MS = 30_000;
+
+export function useServiceLocations(options?: { refetchInterval?: number | false }) {
   return useQuery({
     queryKey: serviceLocationKeys.list,
     queryFn: fetchServiceLocations,
+    refetchInterval: options?.refetchInterval,
   });
 }

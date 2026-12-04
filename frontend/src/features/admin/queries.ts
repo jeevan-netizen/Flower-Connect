@@ -33,6 +33,7 @@ import type {
   UserListFilters,
   RefundQueueFilters,
 } from "@/features/admin/types";
+import { serviceLocationKeys } from "@/features/location/queries";
 
 /**
  * Query keys for the admin area (plan task 2.10).
@@ -142,8 +143,11 @@ export function useVendorAdminAction() {
           return suspendVendor(profileId, { reason: variables.reason });
       }
     },
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
       void queryClient.invalidateQueries({ queryKey: adminKeys.vendors.all });
+      if (variables.action === "approve" && variables.newCityDetails) {
+        void queryClient.invalidateQueries({ queryKey: serviceLocationKeys.list });
+      }
     },
   });
 }
@@ -181,6 +185,7 @@ export function useApproveServiceLocationProposal() {
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: adminKeys.proposals.all });
+      void queryClient.invalidateQueries({ queryKey: serviceLocationKeys.list });
     },
   });
 }

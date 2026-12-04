@@ -7,7 +7,10 @@ import { Card, PageHeading, StatCard } from "@/features/vendor/components/StatCa
 import { FarmerErrorState } from "@/features/farmer/components/FarmerErrorState";
 import { AnimatedList } from "@/motion/AnimatedList";
 import { PRESSABLE, FOCUS_RING } from "@/motion/pressable";
-import { useServiceLocations } from "@/features/location/queries";
+import {
+  APPROVED_CITY_REFRESH_INTERVAL_MS,
+  useServiceLocations,
+} from "@/features/location/queries";
 import { LocationPicker } from "@/features/location/components/LocationPicker";
 
 /**
@@ -21,7 +24,9 @@ export function FarmerProfilePage() {
   const queryClient = useQueryClient();
   const logout = useAuthStore((state) => state.logout);
   const { data: profile, isPending, error, refetch } = useFarmerProfile();
-  const { data: locations, isPending: locationsPending } = useServiceLocations();
+  const { data: locations, isPending: locationsPending } = useServiceLocations({
+    refetchInterval: APPROVED_CITY_REFRESH_INTERVAL_MS,
+  });
   const updateServiceArea = useUpdateFarmerServiceArea();
   const [serviceLocationId, setServiceLocationId] = useState<number | null>(null);
 
@@ -60,13 +65,14 @@ export function FarmerProfilePage() {
 
       <Card title="Farmer service area">
         <p className="mb-3 text-sm text-bolder-muted">
-          Vendor requests are limited to this area. Change it here whenever your farm area changes.
+          Vendor requests are limited to this city. Change it here whenever your farm location changes.
         </p>
         <LocationPicker
           label="Farmer service area"
           cities={locations}
+          cityOnly
           value={serviceLocationId ? String(serviceLocationId) : ""}
-          hint="This saved area controls which vendors you can request to join."
+          hint="This saved city controls which vendors you can request to join."
           disabled={locationsPending || updateServiceArea.isPending}
           onChange={(value) => setServiceLocationId(Number(value))}
         />

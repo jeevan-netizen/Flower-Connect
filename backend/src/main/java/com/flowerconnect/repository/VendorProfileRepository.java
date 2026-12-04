@@ -48,8 +48,10 @@ public interface VendorProfileRepository
 
     List<VendorProfile> findAllByStatus(VendorProfile.Status status);
 
-    List<VendorProfile> findAllByStatusAndServiceLocationId(
-            VendorProfile.Status status, Long serviceLocationId);
+    @Query("SELECT vp FROM VendorProfile vp JOIN FETCH vp.serviceLocation sl " +
+            "WHERE vp.status = :status AND LOWER(sl.city) = LOWER(:city)")
+    List<VendorProfile> findAllByStatusAndServiceLocationCityIgnoreCase(
+            @Param("status") VendorProfile.Status status, @Param("city") String city);
 
     Page<VendorProfile> findPageByStatus(VendorProfile.Status status, Pageable pageable);
 

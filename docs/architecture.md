@@ -278,6 +278,9 @@ Source of truth: `backend/src/main/resources/db/migration/`
 | created_at  | DATETIME(6) | NOT NULL, DEFAULT CURRENT_TIMESTAMP(6) |
 
 - One row per service area, seeded for the Bengaluru demo region (8 areas).
+- `GET /api/v1/locations` exposes committed locations only. Pending city proposals
+  are stored separately and stay out of farmer/courier selectors until approval
+  creates the city-centre service-location row.
 - Coordinates are area-level approximations; there is no GPS or live device location (D-4).
 - Unique on `(city, area)`.
 

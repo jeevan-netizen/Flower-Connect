@@ -37,7 +37,9 @@ export function FarmerVendorBrowsePage() {
     <div className="space-y-6">
       <PageHeading
         title="Find a florist"
-        description={`Search approved vendors in ${profile?.serviceArea ? `${profile.serviceArea}, ${profile.serviceCity}` : "your saved farmer service area"} and request to join one.`}
+        description={profile?.serviceCity
+          ? `Search approved vendors in ${profile.serviceCity} and request to join one.`
+          : "Choose a service city in your profile to find approved vendors."}
       />
 
       {!profile?.serviceLocationId && (
@@ -66,12 +68,12 @@ export function FarmerVendorBrowsePage() {
           </button>
         </div>
         <p className="mt-2 text-xs text-bolder-muted">
-          Only approved florists serving your selected area appear here. Sending a request creates a
+          Only approved florists serving your selected city appear here. Sending a request creates a
           "PENDING" link the vendor must accept.
         </p>
       </Card>
 
-      <Card title="Approved vendors in your area">
+      <Card title="Approved vendors in your city">
         {!profile?.serviceLocationId ? (
           <p className="text-sm text-bolder-muted">Set your farmer service area in your profile to see local florists.</p>
         ) : (vendors?.length ?? 0) === 0 ? (

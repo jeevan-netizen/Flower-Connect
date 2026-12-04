@@ -103,13 +103,13 @@ public class FarmerLinkService {
     @Transactional(readOnly = true)
     public List<FarmerVendorResponse> listEligibleVendors(Long farmerId, String query) {
         User farmer = requireFarmer(farmerId);
-        Long serviceLocationId = farmerServiceLocationId(farmer);
+        String serviceCity = farmerServiceCity(farmer);
 
         boolean hasQuery = query != null && !query.isBlank();
         String q = hasQuery ? query.toLowerCase() : null;
 
-        List<VendorProfile> vendors = vendorProfileRepository.findAllByStatusAndServiceLocationId(
-                VendorProfile.Status.APPROVED, serviceLocationId);
+        List<VendorProfile> vendors = vendorProfileRepository.findAllByStatusAndServiceLocationCityIgnoreCase(
+                VendorProfile.Status.APPROVED, serviceCity);
 
         Map<Long, FarmerVendorLink.Status> linkByVendor = linkRepository.findByFarmerId(farmerId).stream()
                 .collect(Collectors.toMap(
@@ -139,7 +139,7 @@ public class FarmerLinkService {
     @Transactional
     public FarmerLinkResponse requestLink(Long farmerId, FarmerLinkRequest request) {
         User farmer = requireFarmer(farmerId);
-        Long serviceLocationId = farmerServiceLocationId(farmer);
+        String serviceCity = farmerServiceCity(farmer);
 
         VendorProfile vendor = vendorProfileRepository.findById(request.getVendorId())
                 .orElseThrow(() -> BusinessException.notFound("Vendor not found"));
@@ -148,7 +148,8 @@ public class FarmerLinkService {
         if (vendor.getStatus() != VendorProfile.Status.APPROVED) {
             throw BusinessException.badRequest("Vendor is not available for linking");
         }
-        if (vendor.getServiceLocation() == null || !serviceLocationId.equals(vendor.getServiceLocation().getId())) {
+        if (vendor.getServiceLocation() == null
+                || !serviceCity.equalsIgnoreCase(vendor.getServiceLocation().getCity())) {
             throw BusinessException.badRequest("Vendor does not serve your farmer service area");
         }
 
@@ -267,11 +268,13 @@ public class FarmerLinkService {
         return user;
     }
 
-    private Long farmerServiceLocationId(User farmer) {
-        if (farmer.getFarmerServiceLocation() == null) {
+    private String farmerServiceCity(User farmer) {
+        if (farmer.getFarmerServiceLocation() == null
+                || farmer.getFarmerServiceLocation().getCity() == null
+                || farmer.getFarmerServiceLocation().getCity().isBlank()) {
             throw BusinessException.badRequest("Set your service area in your farmer profile first");
         }
-        return farmer.getFarmerServiceLocation().getId();
+        return farmer.getFarmerServiceLocation().getCity().trim();
     }
 
     private void requireVendorExists(Long vendorId) {

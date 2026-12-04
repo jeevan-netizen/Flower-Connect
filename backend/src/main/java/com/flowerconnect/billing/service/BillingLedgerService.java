@@ -25,7 +25,6 @@ import com.flowerconnect.dispute.domain.DisputeStatus;
 import com.flowerconnect.order.domain.Order;
 import com.flowerconnect.order.domain.Order.OrderStatus;
 import jakarta.persistence.criteria.CriteriaBuilder;
-import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import lombok.RequiredArgsConstructor;
@@ -224,11 +223,11 @@ public class BillingLedgerService {
     public Page<SettlementEntry> getAllLedger(Long vendorId, LocalDateTime from, LocalDateTime to,
                                               SettlementEntryType type, Pageable pageable) {
         Specification<SettlementEntry> spec = (root, query, cb) -> {
-            root.fetch("vendor", JoinType.LEFT);
-            root.fetch("order", JoinType.LEFT);
-            root.fetch("dispute", JoinType.LEFT);
-            root.fetch("settlement", JoinType.LEFT);
-            query.distinct(true);
+            // Keep the paged query free of fetch joins. Spring Data reuses this
+            // specification for its count query; fetch joins there can produce
+            // an invalid count query once the ledger contains rows. The admin
+            // DTO only reads associated IDs, which Hibernate proxies can provide
+            // without initializing the associations.
             var predicate = cb.conjunction();
             if (vendorId != null) {
                 predicate = cb.and(predicate, cb.equal(root.get("vendor").get("id"), vendorId));

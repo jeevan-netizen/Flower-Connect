@@ -82,14 +82,14 @@ class FarmerLinkServiceTest {
                 .id(1L)
                 .email("farmer@test.com")
                 .role(farmerRole)
-                .farmerServiceLocation(ServiceLocation.builder().id(1L).build())
+                .farmerServiceLocation(ServiceLocation.builder().id(1L).city("Bengaluru").build())
                 .status(User.Status.ACTIVE)
                 .build();
 
         approvedVendor = VendorProfile.builder()
                 .id(10L)
                 .businessName("Green Acres")
-                .serviceLocation(ServiceLocation.builder().id(1L).build())
+                .serviceLocation(ServiceLocation.builder().id(2L).city("Bengaluru").build())
                 .status(VendorProfile.Status.APPROVED)
                 .build();
         pendingVendor = VendorProfile.builder()
@@ -162,7 +162,8 @@ class FarmerLinkServiceTest {
     @Test
     void listEligibleVendorsReturnsApprovedVendorsWithLinkStatus() {
         when(userRepository.findById(1L)).thenReturn(Optional.of(farmer));
-        when(vendorProfileRepository.findAllByStatusAndServiceLocationId(VendorProfile.Status.APPROVED, 1L))
+        when(vendorProfileRepository.findAllByStatusAndServiceLocationCityIgnoreCase(
+                VendorProfile.Status.APPROVED, "Bengaluru"))
                 .thenReturn(List.of(approvedVendor));
         when(linkRepository.findByFarmerId(1L)).thenReturn(List.of(pendingLink));
 
@@ -179,7 +180,8 @@ class FarmerLinkServiceTest {
     @Test
     void listEligibleVendorsFiltersByNameQuery() {
         when(userRepository.findById(1L)).thenReturn(Optional.of(farmer));
-        when(vendorProfileRepository.findAllByStatusAndServiceLocationId(VendorProfile.Status.APPROVED, 1L))
+        when(vendorProfileRepository.findAllByStatusAndServiceLocationCityIgnoreCase(
+                VendorProfile.Status.APPROVED, "Bengaluru"))
                 .thenReturn(List.of(approvedVendor));
         when(linkRepository.findByFarmerId(1L)).thenReturn(List.of());
 
